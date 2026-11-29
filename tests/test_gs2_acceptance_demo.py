@@ -7,22 +7,22 @@ import struct
 import wave
 from pathlib import Path
 
-from upsc_studio.audio.processor import VoiceAudioProcessor
-from upsc_studio.core.hardware import detect_hardware
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, RightsStatus, SceneSpec, VerificationStatus
-from upsc_studio.graphics.rights import AssetRightsLedger
-from upsc_studio.graphics.visual_systems import ExtendedVisualSystems
-from upsc_studio.integrations.manim_worker import AnimationEngine
-from upsc_studio.integrations.qgis_map import MapVisualEngine
-from upsc_studio.integrations.registry import get_tool_registry
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.auditor import QAAuditor
-from upsc_studio.qa.completeness_audit import CompletenessAuditor, ElementCategory
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.syllabus.engine import SyllabusEngine
-from upsc_studio.teaching.engine import TeachingEngine
-from upsc_studio.video.renderer import VideoRenderer
+from aevora_studio.audio.processor import VoiceAudioProcessor
+from aevora_studio.core.hardware import detect_hardware
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, RightsStatus, SceneSpec, VerificationStatus
+from aevora_studio.graphics.rights import AssetRightsLedger
+from aevora_studio.graphics.visual_systems import ExtendedVisualSystems
+from aevora_studio.integrations.manim_worker import AnimationEngine
+from aevora_studio.integrations.qgis_map import MapVisualEngine
+from aevora_studio.integrations.registry import get_tool_registry
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.auditor import QAAuditor
+from aevora_studio.qa.completeness_audit import CompletenessAuditor, ElementCategory
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.syllabus.engine import SyllabusEngine
+from aevora_studio.teaching.engine import TeachingEngine
+from aevora_studio.video.renderer import VideoRenderer
 
 
 def _make_voice_wav(path: Path, duration_sec: float = 12.0) -> None:
@@ -46,6 +46,7 @@ def test_gs2_complete_demo_with_animation_map_chart_otio_and_audit(tmp_path: Pat
         ProjectCreate(
             name="GS2 Anti-Defection Demo",
             chapter_title="Anti-Defection Law and Tenth Schedule",
+            content_category="upsc",
             exam_cycle="UPSC CSE 2026",
             cutoff_date="2026-11-26",
         )

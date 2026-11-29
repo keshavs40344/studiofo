@@ -8,12 +8,12 @@ from pathlib import Path
 
 import psutil
 
-from upsc_studio.agents.supervisor import ExecutiveProducer
-from upsc_studio.core.paths import DEFAULT_DB_PATH, DEFAULT_PROJECTS_DIR
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.research.verifier import EvidenceEngine
+from aevora_studio.agents.supervisor import ExecutiveProducer
+from aevora_studio.core.paths import DEFAULT_DB_PATH, DEFAULT_PROJECTS_DIR
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.research.verifier import EvidenceEngine
 
 
 def main() -> None:

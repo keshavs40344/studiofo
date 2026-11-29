@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from upsc_studio.db.schemas import SceneSpec
-from upsc_studio.integrations.altair_charts import AltairChartAdapter
-from upsc_studio.integrations.docling_adapter import DoclingOCRAdapter
-from upsc_studio.integrations.html_motion_exporter import HTMLMotionSceneExporter
-from upsc_studio.integrations.registry import get_tool_registry
+from aevora_studio.db.schemas import SceneSpec
+from aevora_studio.integrations.altair_charts import AltairChartAdapter
+from aevora_studio.integrations.docling_adapter import DoclingOCRAdapter
+from aevora_studio.integrations.html_motion_exporter import HTMLMotionSceneExporter
+from aevora_studio.integrations.registry import get_tool_registry
 
 
 def test_altair_chart_adapter_exports_vegalite_and_html(tmp_path: Path) -> None:

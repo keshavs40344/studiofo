@@ -1,0 +1,57 @@
+{
+  "chapter_title": "Indian Monsoon System",
+  "project_name": "Indian Monsoon System — Complete Geography GS-I Masterclass",
+  "content_category": "upsc",
+  "exam_cycle": "UPSC CSE 2026",
+  "target_duration_min": 12,
+  "sources": [
+    {
+      "key": "ncert_xi_geog",
+      "title": "NCERT Class XI — India: Physical Environment, Chapter 4: Climate",
+      "publisher": "NCERT (National Council of Educational Research and Training)",
+      "source_tier": "PRIMARY_OFFICIAL",
+      "url": "https://ncert.nic.in/textbook.php?kegy1=4-6",
+      "pub_date": "2024-01-01"
+    },
+    {
+      "key": "imd",
+      "title": "India Meteorological Department — Monsoon Dynamics & Long-Range Forecasting Manual",
+      "publisher": "India Meteorological Department (IMD), Ministry of Earth Sciences",
+      "source_tier": "PRIMARY_OFFICIAL",
+      "url": "https://mausam.imd.gov.in/",
+      "pub_date": "2024-06-01"
+    }
+  ],
+  "claims": [
+    {
+      "section": "Thermal & ITCZ Mechanism",
+      "source_key": "ncert_xi_geog",
+      "page_or_section": "Chapter 4, pp. 30-32",
+      "statement": "During summer, intense heating of the Indian landmass shifts the Inter-Tropical Convergence Zone (ITCZ) northward to 20-25 degrees North over the Gangetic plain, creating a monsoon trough that draws southeast trade winds across the equator."
+    },
+    {
+      "section": "Coriolis Deflection & Jets",
+      "source_key": "ncert_xi_geog",
+      "page_or_section": "Chapter 4, pp. 31-33",
+      "statement": "As southeast trade winds cross the equator, the Coriolis force deflects them rightward into southwest monsoon winds, while the Tropical Easterly Jet (TEJ) over peninsular India and the Somali Low-Level Jet strengthen moisture transport."
+    },
+    {
+      "section": "Two Branches & Orography",
+      "source_key": "ncert_xi_geog",
+      "page_or_section": "Chapter 4, pp. 34-36",
+      "statement": "The southwest monsoon splits into the Arabian Sea branch, causing heavy orographic rainfall on the windward Western Ghats, and the Bay of Bengal branch, which is deflected westward along the Himalayas toward the Indo-Gangetic plains."
+    },
+    {
+      "section": "Break in Monsoon & Retreating Monsoon",
+      "source_key": "imd",
+      "page_or_section": "Monsoon Variability Section",
+      "statement": "Breaks in the monsoon occur when the monsoon trough shifts northward to the Himalayan foothills, reducing rainfall over central India, while the retreating northeast monsoon from October to December brings primary rainfall to Tamil Nadu coast."
+    },
+    {
+      "section": "ENSO & Indian Ocean Dipole",
+      "source_key": "imd",
+      "page_or_section": "Teleconnections Section",
+      "statement": "El Nino—abnormal warming of the central and eastern equatorial Pacific—often suppresses Indian monsoon rainfall, whereas a positive Indian Ocean Dipole (warmer western Indian Ocean relative to the east) can offset El Nino impacts."
+    }
+  ]
+}

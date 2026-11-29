@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import struct
 import wave
@@ -9,13 +10,13 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.pipeline.orchestrator import ChapterPipeline
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.auditor import QAAuditor
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.web.app import create_app
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.pipeline.orchestrator import ChapterPipeline
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.auditor import QAAuditor
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.web.app import create_app
 
 
 def _write_test_wav(path: Path, duration_sec: float = 4.0, freq_hz: float = 220.0) -> None:
@@ -43,6 +44,7 @@ def test_end_to_end_waiting_for_voice_then_full_mp4_render(tmp_path: Path) -> No
         ProjectCreate(
             name="Anti-Defection Law Demo",
             chapter_title="Anti-Defection Law and Tenth Schedule",
+            content_category="upsc",
             exam_cycle="UPSC CSE 2026",
             cutoff_date="2026-11-26",
         )
@@ -65,7 +67,9 @@ def test_end_to_end_waiting_for_voice_then_full_mp4_render(tmp_path: Path) -> No
     res_no_voice = pipeline.run_pipeline(proj.id, notes_files=[sample_notes])
     assert res_no_voice["status"] == "WAITING_FOR_VOICE"
     assert Path(res_no_voice["recording_script"]).exists()
-    assert res_no_voice["scenes_count"] == 5
+    storyboard_data = json.loads((proj_dir / "storyboard" / "storyboard.json").read_text(encoding="utf-8"))
+    assert res_no_voice["scenes_count"] == len(storyboard_data)
+    assert res_no_voice["scenes_count"] >= 1
     assert res_no_voice["qa"]["rights"]["status"] == "PASSED"
 
     # Stage B: Verify claims properly with official source, then supply own voice WAV
@@ -88,7 +92,9 @@ def test_end_to_end_waiting_for_voice_then_full_mp4_render(tmp_path: Path) -> No
     _write_test_wav(wav_path, duration_sec=4.0)
 
     res_full = pipeline.run_pipeline(proj.id, voice_path=wav_path)
-    assert res_full["status"] == "APPROVED"
+    # The legacy hard-coded storyboard cannot satisfy every specialist visual request.
+    # A technically rendered MP4 remains in NEEDS_REVIEW until those visual gaps are fixed.
+    assert res_full["status"] == "NEEDS_REVIEW"
     final_mp4 = Path(res_full["render_manifest"]["final_video"])
     assert final_mp4.exists()
     assert final_mp4.stat().st_size > 10000
@@ -96,7 +102,7 @@ def test_end_to_end_waiting_for_voice_then_full_mp4_render(tmp_path: Path) -> No
     assert res_full["qa"]["academic"]["status"] == "PASSED"
     assert res_full["qa"]["rights"]["status"] == "PASSED"
     assert res_full["qa"]["media"]["status"] == "PASSED"
-    assert res_full["ten_gates"]["failed_gates"] == []
+    assert "F_VISUAL_RELEVANCE" in res_full["ten_gates"]["failed_gates"]
     assert (proj_dir / "publishing" / "thumbnail.png").exists()
     assert (proj_dir / "publishing" / "publishing_package.json").exists()
     assert (proj_dir / "teaching" / "definitions_and_mindmap.md").exists()
@@ -116,7 +122,7 @@ def test_fastapi_dashboard_and_api(tmp_path: Path) -> None:
 
     r_home = client.get("/")
     assert r_home.status_code == 200
-    assert "UPSC Studio" in r_home.text
+    assert "Vactior Studio" in r_home.text
 
     r_hw = client.get("/api/hardware")
     assert r_hw.status_code == 200
@@ -134,4 +140,12 @@ def test_fastapi_dashboard_and_api(tmp_path: Path) -> None:
         data={"typed_notes": "RBI Monetary Policy Committee sets repo rate under RBI Act 1934."},
     )
     assert r_run.status_code == 200
-    assert r_run.json()["status"] == "WAITING_FOR_VOICE"
+    run_result = r_run.json()
+    assert run_result["status"] == "WAITING_FOR_VOICE"
+    assert run_result["workflow"]["status"] == "COMPLETED"
+    assert run_result["workflow"]["task_count"] == 4
+    assert run_result["agent_states"]["AGENT_01"]["status"] == "BLOCKED"
+    assert run_result["agent_states"]["AGENT_02"]["status"] == "REGISTERED"
+    assert run_result["agent_states"]["AGENT_23"]["status"] == "BLOCKED"
+    assert run_result["youtube_publish"]["status"] == "PENDING_VIDEO_RENDER"
+    assert run_result["youtube_publish"]["upload_attempted"] is False

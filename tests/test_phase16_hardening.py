@@ -5,16 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 import pytest
 
-from upsc_studio.agents.contracts import AGENT_REGISTRY, AgentStatus
-from upsc_studio.agents.supervisor import ExecutiveProducer
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.publishing.youtube_publisher import YouTubePublisher
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.teaching.duration_planner import DurationPlanner
-from upsc_studio.teaching.engine import TeachingEngine
-from upsc_studio.tts.adapter import PiperTTSEngine
+from aevora_studio.agents.contracts import AGENT_REGISTRY, AgentStatus
+from aevora_studio.agents.supervisor import ExecutiveProducer
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.publishing.youtube_publisher import YouTubePublisher
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.teaching.duration_planner import DurationPlanner
+from aevora_studio.teaching.engine import TeachingEngine
+from aevora_studio.tts.adapter import PiperTTSEngine
 
 
 def test_duration_planner_under_duration(tmp_path: Path) -> None:
@@ -81,17 +81,20 @@ def test_teaching_engine_syllabus_preserving_expansion(tmp_path: Path) -> None:
     proj_dir = Path(proj.root_dir)
     engine = TeachingEngine(conn, proj_dir)
 
-    # When target duration >= 7 min, engine expands with Constituent Assembly debates and Judicial doctrines
+    # The lesson structure stays evidence-led; target duration never injects unsourced history.
     pkg = engine.generate_teaching_package(
         project_id=proj.id,
         chapter_title=proj.chapter_title,
         chapter_map={"primary_papers": ["GS-II"]},
         target_duration_min=8,
     )
-    assert pkg["sections_count"] == 7
+    assert pkg["sections_count"] == 5
+    assert pkg["content_readiness"] == "INSUFFICIENT_EVIDENCE"
     section_ids = [s["section_id"] for s in pkg["sections"]]
-    assert "SEC_03B" in section_ids
-    assert "SEC_04B" in section_ids
+    assert section_ids == ["SEC_01", "SEC_02", "SEC_03", "SEC_04", "SEC_05"]
+    script = (proj_dir / "teaching" / "script_hinglish.md").read_text(encoding="utf-8")
+    assert "Constituent Assembly" not in script
+    assert "Insufficient information" in script
 
 
 def test_fact_verification_rejects_missing_page_or_source(tmp_path: Path) -> None:

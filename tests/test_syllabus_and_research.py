@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.syllabus.engine import SyllabusEngine
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.syllabus.engine import SyllabusEngine
 
 
 def test_syllabus_csat_not_confused_with_mains_gs2(tmp_path: Path) -> None:

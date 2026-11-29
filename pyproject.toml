@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "upsc-studio"
+name = "vactior-studio"
 version = "0.1.0"
-description = "Local-first UPSC General Studies research, teaching, and video production system"
+description = "Local-first universal video creation, editing, media production and research platform"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",
@@ -20,6 +20,9 @@ dependencies = [
     "beautifulsoup4>=4.12.0",
 ]
 
+[project.scripts]
+vactior = "vactior_studio.__main__:main"
+
 [project.optional-dependencies]
 docs = [
     "pypdf>=4.0.0",
@@ -30,6 +33,20 @@ docs = [
 dev = [
     "pytest>=8.0.0",
     "httpx>=0.27.0",
+]
+charts = [
+    "altair>=5.0.0",
+    "pandas>=2.0.0",
+    "vl-convert-python>=1.6.0",
+]
+
+i18n = [
+    "argostranslate>=1.9.6",
+]
+
+youtube = [
+    "google-api-python-client>=2.120.0",
+    "google-auth-oauthlib>=1.2.0",
 ]
 
 [tool.setuptools.packages.find]

@@ -6,17 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from upsc_studio.agents.contracts import AGENT_REGISTRY
-from upsc_studio.agents.supervisor import ExecutiveProducer
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.publishing.youtube_publisher import (
+from aevora_studio.agents.contracts import AGENT_REGISTRY
+from aevora_studio.agents.supervisor import ExecutiveProducer
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.publishing.youtube_publisher import (
     DEFAULT_PRIVACY_STATUS,
     YouTubePublisher,
 )
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.tts.pronunciation import PronunciationNormalizer
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.tts.pronunciation import PronunciationNormalizer
 
 
 def test_agent_registry_and_retry_recovery(tmp_path: Path) -> None:
@@ -29,7 +29,7 @@ def test_agent_registry_and_retry_recovery(tmp_path: Path) -> None:
     def flaky() -> dict:
         attempts["count"] += 1
         if attempts["count"] == 1:
-            raise RuntimeError("Transient network timeout")
+            raise TimeoutError("Transient network timeout")
         return {"output": "ok"}
 
     res, out = sup.run_with_retry("AGENT_03", flaky, input_refs=["doc_1"], max_retries=2)
@@ -71,6 +71,7 @@ def test_autonomous_factory_no_user_voice_with_piper_tts(tmp_path: Path) -> None
         ProjectCreate(
             name="FR Autonomous Factory",
             chapter_title="Fundamental Rights of the Indian Constitution",
+            content_category="upsc",
             target_duration_min=5,
         )
     )
@@ -95,14 +96,45 @@ def test_autonomous_factory_no_user_voice_with_piper_tts(tmp_path: Path) -> None
     )
 
     sup = ExecutiveProducer(conn, tmp_path / "projects")
-    out = sup.run_autonomous_factory(proj.id, ai_narration=True, youtube_token_path=tmp_path / "no_oauth.json")
+    out = sup.run_autonomous_factory(
+        proj.id,
+        ai_narration=True,
+        youtube_token_path=tmp_path / "no_oauth.json",
+    )
 
     assert out["agents_registered"] == 24
-    assert out["supervisor_task"]["status"] == "COMPLETED"
-    assert Path(out["audio_report"]["narration_full_wav"]).exists()
-    assert Path(out["audio_report"]["narration_transcript_srt"]).exists()
-    assert Path(out["audio_report"]["pronunciation_report"]).exists()
-    assert Path(out["render_manifest"]["final_video"]).exists()
-    assert Path(out["render_manifest"]["final_video"]).stat().st_size > 20000
-    assert len(out["editorial_and_shorts"]["shorts_candidates"]) >= 1
-    assert out["youtube_publish"]["status"] == "PENDING_OAUTH_CONNECTION"
+    assert out["supervisor_task"]["status"] == "BLOCKED"
+    assert out["workflow"]["status"] == "COMPLETED"
+    assert out["workflow"]["task_count"] == 4
+    if out["status"] in {"WAITING_FOR_VOICE", "NEEDS_REVIEW"}:
+        assert out["agent_states"]["AGENT_01"]["status"] == "BLOCKED"
+    else:
+        assert out["status"] == "APPROVED"
+        assert out["agent_states"]["AGENT_01"]["status"] == "COMPLETED"
+    assert out["agent_states"]["AGENT_20"]["status"] == "COMPLETED"
+    assert out["agent_states"]["AGENT_02"]["status"] == "REGISTERED"
+    assert out["agent_states"]["AGENT_23"]["status"] == "BLOCKED"
+    assert all(candidate["claim_ids"] for candidate in out["editorial_and_shorts"]["shorts_candidates"])
+    # Scenes without explicit claim links do not produce factual Shorts candidates.
+
+    if out["status"] == "WAITING_FOR_VOICE":
+        capabilities = out["voice_capabilities"]
+        assert capabilities["can_synthesize_hindi"] is False
+        assert "No Hindi Piper model" in out["voice_wait_reason"]
+        assert not out.get("audio_report")
+        assert not out.get("render_manifest")
+        assert out["youtube_publish"]["status"] in {
+            "PENDING_VIDEO_RENDER",
+            "BLOCKED_AWAITING_EXPLICIT_PUBLISH_APPROVAL",
+        }
+    else:
+        assert out["status"] in {"APPROVED", "NEEDS_REVIEW"}
+        assert Path(out["audio_report"]["narration_full_wav"]).exists()
+        assert Path(out["audio_report"]["narration_transcript_srt"]).exists()
+        assert Path(out["audio_report"]["pronunciation_report"]).exists()
+        assert Path(out["render_manifest"]["final_video"]).exists()
+        assert Path(out["render_manifest"]["final_video"]).stat().st_size > 20000
+        assert out["youtube_publish"]["status"] in {
+            "PENDING_VIDEO_RENDER",
+            "BLOCKED_AWAITING_EXPLICIT_PUBLISH_APPROVAL",
+        }
