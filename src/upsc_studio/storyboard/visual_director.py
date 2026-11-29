@@ -26,6 +26,7 @@ class VisualType(str, Enum):
     STEP_MECHANISM = "STEP_MECHANISM"
     ARCHAEOLOGICAL_BROLL = "ARCHAEOLOGICAL_BROLL"
     ARCHIVAL_BROLL = "ARCHIVAL_BROLL"
+    HISTORICAL_RECONSTRUCTION = "HISTORICAL_RECONSTRUCTION"
     CONCEPT_CARD = "CONCEPT_CARD"
 
 
@@ -117,6 +118,19 @@ class VisualDirectionEngine:
             )
 
         text = f"{title} {objective} {narration}".lower()
+
+        if re.search(
+            r"\\b(?:3d reconstruction|historical reconstruction|architectural reconstruction|reconstruction of (?:the )?(?:city|settlement|site|monument|building)|recreate (?:the )?(?:ancient|historic|historical))\\b",
+            text,
+        ):
+            return VisualDirectionDecision(
+                scene_id=scene_id, section_id=section_id, section_title=title,
+                visual_type=VisualType.HISTORICAL_RECONSTRUCTION,
+                rationale="A source-specified 3D reconstruction is appropriate only when structure dimensions and materials are linked to evidence.",
+                recommended_animation="blender_3d_camera_reconstruction",
+                required_evidence_type="Archaeological report, measured plan or architectural survey",
+                layout=layout,
+            )
 
         # Evidence-led still-image B-roll for artefacts, excavations, monuments and archival topics.
         if re.search(
