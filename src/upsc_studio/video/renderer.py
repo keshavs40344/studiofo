@@ -16,7 +16,8 @@ from upsc_studio.db.schemas import SceneSpec, utc_now_iso
 from upsc_studio.integrations.otio_exporter import export_otio_timeline
 
 
-CINEMATIC_RENDER_VERSION = "documentary-camera-motion-v1"
+CINEMATIC_RENDER_VERSION = "documentary-camera-motion-v2"
+TRANSITION_DURATION_SEC = 0.4
 SUPPORTED_CAMERA_MOTIONS = {
     "slow_push_in", "slow_pull_out", "pan_left", "pan_right", "drift_up", "drift_down", "static_hold",
 }
@@ -28,6 +29,8 @@ def build_cinematic_filter(
     fps: int,
     duration_sec: float,
     camera_motion: str = "slow_push_in",
+    fade_in: bool = True,
+    fade_out: bool = True,
 ) -> str:
     """Build a measured Ken Burns camera move, subtle documentary grade and scene fades."""
     if width < 320 or height < 180 or fps < 12 or duration_sec <= 0:
@@ -69,18 +72,18 @@ def build_cinematic_filter(
 
     fade_duration = min(0.32, max(0.08, duration_sec / 5))
     fade_out_start = max(0.0, duration_sec - fade_duration)
-    return ",".join(
-        [
-            f"scale={scaled_w}:{scaled_h}:force_original_aspect_ratio=increase:flags=lanczos",
-            f"zoompan=z='{zoom}':x='{x_expr}':y='{y_expr}':d=1:s={width}x{height}:fps={fps}",
-            "eq=contrast=1.06:saturation=1.08:brightness=-0.01",
-            "vignette=PI/5",
-            f"fade=t=in:st=0:d={fade_duration:.3f}",
-            f"fade=t=out:st={fade_out_start:.3f}:d={fade_duration:.3f}",
-            "setsar=1",
-            "format=yuv420p",
-        ]
-    )
+    filters = [
+        f"scale={scaled_w}:{scaled_h}:force_original_aspect_ratio=increase:flags=lanczos",
+        f"zoompan=z='{zoom}':x='{x_expr}':y='{y_expr}':d=1:s={width}x{height}:fps={fps}",
+        "eq=contrast=1.06:saturation=1.08:brightness=-0.01",
+        "vignette=PI/5",
+    ]
+    if fade_in:
+        filters.append(f"fade=t=in:st=0:d={fade_duration:.3f}")
+    if fade_out:
+        filters.append(f"fade=t=out:st={fade_out_start:.3f}:d={fade_duration:.3f}")
+    filters.extend(["setsar=1", "format=yuv420p"])
+    return ",".join(filters)
 
 
 class VideoRenderer:
@@ -150,7 +153,7 @@ class VideoRenderer:
         preset: str = "veryfast",
         fps: int = 30,
         resolution: str = "1920x1080",
-        enable_transitions: bool = False,
+        enable_transitions: bool = True,
     ) -> dict:
         """Render cached per-scene segments (PNG or MP4), apply transitions/chapters, and mux narration."""
         ok_disk, free_gb = check_disk_space_ok(self.project_dir, min_free_gb=1.0)
@@ -167,18 +170,30 @@ class VideoRenderer:
         rendered_segments: list[Path] = []
         timeline_entries: list[dict] = []
 
-        for scene in scenes:
+        for scene_index, scene in enumerate(scenes):
             if not scene.primary_asset or not Path(scene.primary_asset).exists():
                 raise FileNotFoundError(f"Missing primary graphic asset for {scene.scene_id}: {scene.primary_asset}")
 
             asset_path = Path(scene.primary_asset)
             is_video_asset = asset_path.suffix.lower() in {".mp4", ".mov", ".mkv"}
             camera_motion = str((scene.metadata or {}).get("camera_motion") or "slow_push_in")
+            extend_for_transition = (
+                TRANSITION_DURATION_SEC
+                if enable_transitions and len(scenes) >= 2 and scene_index < len(scenes) - 1
+                else 0.0
+            )
+            render_duration_sec = float(scene.estimated_duration_sec) + extend_for_transition
             vf_chain = build_cinematic_filter(
-                width, height, fps, float(scene.estimated_duration_sec), camera_motion
+                width,
+                height,
+                fps,
+                render_duration_sec,
+                camera_motion,
+                fade_in=(not enable_transitions or len(scenes) == 1 or scene_index == 0),
+                fade_out=(not enable_transitions or len(scenes) == 1 or scene_index == len(scenes) - 1),
             )
             input_hash = hashlib.sha256(
-                f"{CINEMATIC_RENDER_VERSION}|{sha256_file(asset_path)}|{scene.estimated_duration_sec}|{preset}|{fps}|{resolution}|{camera_motion}|{vf_chain}".encode("utf-8")
+                f"{CINEMATIC_RENDER_VERSION}|{sha256_file(asset_path)}|{scene.estimated_duration_sec}|{render_duration_sec}|{preset}|{fps}|{resolution}|{camera_motion}|{vf_chain}".encode("utf-8")
             ).hexdigest()
 
             seg_path = self.scenes_dir / f"{scene.scene_id}.mp4"
@@ -193,7 +208,7 @@ class VideoRenderer:
                         "-i",
                         str(asset_path),
                         "-t",
-                        f"{scene.estimated_duration_sec:.2f}",
+                        f"{render_duration_sec:.2f}",
                         "-vf",
                         vf_chain,
                         "-r",
@@ -223,6 +238,8 @@ class VideoRenderer:
                     "section_title": scene.section_title,
                     "segment_path": str(seg_path),
                     "duration_sec": scene.estimated_duration_sec,
+                    "segment_render_duration_sec": render_duration_sec,
+                    "transition_overlap_sec": extend_for_transition,
                     "transition_in": scene.transition_in,
                     "transition_out": scene.transition_out,
                     "camera_motion": camera_motion,
@@ -383,20 +400,22 @@ class VideoRenderer:
         fps: int,
     ) -> None:
         """Assemble scene MP4s with restrained cross-dissolve / wipe xfade transitions."""
-        trans_dur = 0.4
+        trans_dur = TRANSITION_DURATION_SEC
         cmd = [ffmpeg_exe, "-y"]
         for seg in segments:
             cmd.extend(["-i", str(seg)])
 
         filters: list[str] = []
-        offset = max(0.5, scenes[0].estimated_duration_sec - trans_dur)
+        # Each outgoing segment is extended by exactly one transition duration
+        # before xfade, so every overlap preserves the narration-aligned total runtime.
+        offset = max(0.001, scenes[0].estimated_duration_sec)
         prev_label = "[0:v]"
         for idx in range(1, len(segments)):
             out_label = f"[v{idx}]" if idx < len(segments) - 1 else "[vout]"
             xfade_name = "wipeleft" if scenes[idx - 1].transition_out == "slide_left" else "fade"
             filters.append(f"{prev_label}[{idx}:v]xfade=transition={xfade_name}:duration={trans_dur}:offset={offset:.2f}{out_label}")
             prev_label = out_label
-            offset += max(0.5, scenes[idx].estimated_duration_sec - trans_dur)
+            offset += max(0.001, scenes[idx].estimated_duration_sec)
 
         cmd.extend(
             [
