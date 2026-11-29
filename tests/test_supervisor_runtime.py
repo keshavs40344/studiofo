@@ -164,16 +164,16 @@ def test_supervisor_does_not_retry_failed_non_idempotent_production(
     )
 
     assert calls["count"] == 1
-    assert result["workflow"]["status"] == "REVIEW_REQUIRED"
+    assert result["workflow"]["status"] == "FAILED"
     # Runtime quarantines the failed production agent as BLOCKED after the
-    # non-idempotent workflow is marked REVIEW_REQUIRED; it must not be retried.
+    # permanent error is recorded; it must not be retried.
     assert result["agent_states"]["AGENT_01"]["status"] == "BLOCKED"
     assert result["agent_states"]["AGENT_02"]["status"] == "REGISTERED"
     statuses = {
         row[0]: row[1]
         for row in conn.execute("SELECT handler, status FROM agent_tasks").fetchall()
     }
-    assert statuses["chapter_pipeline"] == "REVIEW_REQUIRED"
+    assert statuses["chapter_pipeline"] == "FAILED"
     assert statuses["editorial_packaging"] == "BLOCKED"
     assert statuses["gated_private_publish"] == "BLOCKED"
 
