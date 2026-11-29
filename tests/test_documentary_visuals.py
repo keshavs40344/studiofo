@@ -86,6 +86,36 @@ def test_visual_direction_engine_selection() -> None:
     assert dec_inst.visual_type == VisualType.INSTITUTIONAL_DIAGRAM
 
 
+
+def test_visual_director_selects_archaeological_and_archival_broll() -> None:
+    engine = VisualDirectionEngine()
+
+    archaeology = engine.determine_visual(
+        scene_id="SCN_ARCH_01",
+        section_id="SEC_ARCH",
+        title="Harappan excavation and artefacts",
+        objective="Examine archaeological evidence from Harappa",
+        narration="Excavations at the Indus Valley site revealed seals, pottery and beads.",
+    )
+    archival = engine.determine_visual(
+        scene_id="SCN_ARCH_02",
+        section_id="SEC_SPACE",
+        title="The Space Race",
+        objective="Compare historical milestones in space exploration",
+        narration="Satellites and spacecraft transformed the space race.",
+    )
+    reconstruction = engine.determine_visual(
+        scene_id="SCN_ARCH_03",
+        section_id="SEC_RECON",
+        title="3D reconstruction of an ancient settlement",
+        objective="Visualise a source-measured archaeological settlement plan",
+        narration="A historical reconstruction of the ancient city.",
+    )
+
+    assert archaeology.visual_type.value == "ARCHAEOLOGICAL_BROLL"
+    assert archival.visual_type.value == "ARCHIVAL_BROLL"
+    assert reconstruction.visual_type.value == "HISTORICAL_RECONSTRUCTION"
+
 def test_design_system_contrast_and_accessibility() -> None:
     """All typography and background color combinations must satisfy WCAG AA contrast."""
     # Normal text on dark background (requires >= 4.5:1)
