@@ -39,6 +39,7 @@ _REQUIRED_SPECIALIZED_TYPES = {
     "BEFORE_AFTER": "BEFORE_AFTER_COMPARISON",
     "ARCHAEOLOGICAL_BROLL": "ARCHAEOLOGICAL_BROLL",
     "ARCHIVAL_BROLL": "ARCHIVAL_BROLL",
+    "HISTORICAL_RECONSTRUCTION": "HISTORICAL_RECONSTRUCTION_3D",
 }
 
 
@@ -109,6 +110,12 @@ def audit_documentary_scenes(scenes: list[SceneSpec]) -> dict[str, Any]:
         if visual_warning:
             scene_blockers.append(f"{scene.scene_id}: {visual_warning}")
 
+        if visual_type == "HISTORICAL_RECONSTRUCTION":
+            reconstruction = metadata.get("reconstruction_spec")
+            if not isinstance(reconstruction, dict) or not reconstruction.get("source_records"):
+                scene_blockers.append(
+                    f"{scene.scene_id}: 3D reconstruction has no source-linked reconstruction specification."
+                )
         if visual_type in {"ARCHAEOLOGICAL_BROLL", "ARCHIVAL_BROLL"}:
             media = metadata.get("visual_asset_provenance")
             if not isinstance(media, dict):
