@@ -16,6 +16,73 @@ from upsc_studio.db.schemas import SceneSpec, utc_now_iso
 from upsc_studio.integrations.otio_exporter import export_otio_timeline
 
 
+CINEMATIC_RENDER_VERSION = "documentary-camera-motion-v1"
+SUPPORTED_CAMERA_MOTIONS = {
+    "slow_push_in", "slow_pull_out", "pan_left", "pan_right", "drift_up", "drift_down", "static_hold",
+}
+
+
+def build_cinematic_filter(
+    width: int,
+    height: int,
+    fps: int,
+    duration_sec: float,
+    camera_motion: str = "slow_push_in",
+) -> str:
+    """Build a measured Ken Burns camera move, subtle documentary grade and scene fades."""
+    if width < 320 or height < 180 or fps < 12 or duration_sec <= 0:
+        raise ValueError("Cinematic render dimensions, frame rate, and duration must be positive and usable.")
+    motion = camera_motion if camera_motion in SUPPORTED_CAMERA_MOTIONS else "slow_push_in"
+    scaled_w = int((width * 1.125 + 1) // 2 * 2)
+    scaled_h = int((height * 1.125 + 1) // 2 * 2)
+    frames = max(1, int(round(duration_sec * fps)))
+    progress = f"min(1,on/{frames})"
+
+    if motion == "slow_push_in":
+        zoom = "min(1+0.00045*on,1.09)"
+        x_expr = "(iw-iw/zoom)/2"
+        y_expr = "(ih-ih/zoom)/2"
+    elif motion == "slow_pull_out":
+        zoom = "max(1,1.09-0.00045*on)"
+        x_expr = "(iw-iw/zoom)/2"
+        y_expr = "(ih-ih/zoom)/2"
+    elif motion == "pan_left":
+        zoom = "1.08"
+        x_expr = f"(iw-iw/zoom)*(1-{progress})"
+        y_expr = "(ih-ih/zoom)/2"
+    elif motion == "pan_right":
+        zoom = "1.08"
+        x_expr = f"(iw-iw/zoom)*{progress}"
+        y_expr = "(ih-ih/zoom)/2"
+    elif motion == "drift_up":
+        zoom = "1.08"
+        x_expr = "(iw-iw/zoom)/2"
+        y_expr = f"(ih-ih/zoom)*{progress}"
+    elif motion == "drift_down":
+        zoom = "1.08"
+        x_expr = "(iw-iw/zoom)/2"
+        y_expr = f"(ih-ih/zoom)*(1-{progress})"
+    else:
+        zoom = "1.0"
+        x_expr = "(iw-iw/zoom)/2"
+        y_expr = "(ih-ih/zoom)/2"
+
+    fade_duration = min(0.32, max(0.08, duration_sec / 5))
+    fade_out_start = max(0.0, duration_sec - fade_duration)
+    return ",".join(
+        [
+            f"scale={scaled_w}:{scaled_h}:force_original_aspect_ratio=increase:flags=lanczos",
+            f"zoompan=z='{zoom}':x='{x_expr}':y='{y_expr}':d=1:s={width}x{height}:fps={fps}",
+            "eq=contrast=1.06:saturation=1.08:brightness=-0.01",
+            "vignette=PI/5",
+            f"fade=t=in:st=0:d={fade_duration:.3f}",
+            f"fade=t=out:st={fade_out_start:.3f}:d={fade_duration:.3f}",
+            "setsar=1",
+            "format=yuv420p",
+        ]
+    )
+
+
 class VideoRenderer:
     """Builds editable timelines (JSON + OTIO) and renders scenes incrementally via FFmpeg."""
 
@@ -59,17 +126,16 @@ class VideoRenderer:
 
             asset_path = Path(scene.primary_asset)
             is_video_asset = asset_path.suffix.lower() in {".mp4", ".mov", ".mkv"}
+            camera_motion = str((scene.metadata or {}).get("camera_motion") or "slow_push_in")
+            vf_chain = build_cinematic_filter(
+                width, height, fps, float(scene.estimated_duration_sec), camera_motion
+            )
             input_hash = hashlib.sha256(
-                f"{sha256_file(asset_path)}|{scene.estimated_duration_sec}|{preset}|{fps}|{resolution}".encode("utf-8")
+                f"{CINEMATIC_RENDER_VERSION}|{sha256_file(asset_path)}|{scene.estimated_duration_sec}|{preset}|{fps}|{resolution}|{camera_motion}|{vf_chain}".encode("utf-8")
             ).hexdigest()
 
             seg_path = self.scenes_dir / f"{scene.scene_id}.mp4"
             if not self._is_cached(project_id, scene.scene_id, input_hash, seg_path):
-                vf_chain = (
-                    f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
-                    f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,"
-                    f"eq=contrast=1.02:saturation=1.03,format=yuv420p"
-                )
                 cmd = [ffmpeg_exe, "-y"]
                 if not is_video_asset:
                     cmd.extend(["-loop", "1"])
@@ -112,6 +178,8 @@ class VideoRenderer:
                     "duration_sec": scene.estimated_duration_sec,
                     "transition_in": scene.transition_in,
                     "transition_out": scene.transition_out,
+                    "camera_motion": camera_motion,
+                    "cinematic_filter": CINEMATIC_RENDER_VERSION,
                 }
             )
 
@@ -182,6 +250,9 @@ class VideoRenderer:
             "fps": fps,
             "preset": preset,
             "transitions_enabled": enable_transitions,
+            "cinematic_motion_enabled": True,
+            "cinematic_render_version": CINEMATIC_RENDER_VERSION,
+            "camera_motion_plan": [entry["camera_motion"] for entry in timeline_entries],
             "scenes_rendered": len(rendered_segments),
             "file_size_bytes": final_mp4.stat().st_size if final_mp4.exists() else 0,
             "timeline": timeline_entries,
