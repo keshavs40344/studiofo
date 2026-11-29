@@ -244,6 +244,8 @@ class VideoRenderer:
                     "transition_out": scene.transition_out,
                     "camera_motion": camera_motion,
                     "cinematic_filter": CINEMATIC_RENDER_VERSION,
+                    "visual_source_kind": str((scene.metadata or {}).get("media_kind") or asset_path.suffix.lower().lstrip(".")),
+                    "visual_rendered_kind": str((scene.metadata or {}).get("rendered_visual_kind") or scene.visual_category),
                 }
             )
 
