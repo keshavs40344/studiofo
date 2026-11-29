@@ -112,7 +112,17 @@ def audit_documentary_scenes(scenes: list[SceneSpec]) -> dict[str, Any]:
 
         if visual_type == "HISTORICAL_RECONSTRUCTION":
             reconstruction = metadata.get("reconstruction_spec")
-            if not isinstance(reconstruction, dict) or not reconstruction.get("source_records"):
+            sources = reconstruction.get("source_records") if isinstance(reconstruction, dict) else None
+            valid_sources = (
+                isinstance(sources, list)
+                and any(
+                    isinstance(item, dict)
+                    and str(item.get("title") or "").strip()
+                    and str(item.get("url") or "").startswith(("https://", "http://"))
+                    for item in sources
+                )
+            )
+            if not valid_sources:
                 scene_blockers.append(
                     f"{scene.scene_id}: 3D reconstruction has no source-linked reconstruction specification."
                 )
@@ -138,7 +148,7 @@ def audit_documentary_scenes(scenes: list[SceneSpec]) -> dict[str, Any]:
                 f"{scene.scene_id}: factual claim IDs are not linked to verified external source records."
             )
         requires_claim_evidence = expected_kind and visual_type not in {
-            "ARCHAEOLOGICAL_BROLL", "ARCHIVAL_BROLL"
+            "ARCHAEOLOGICAL_BROLL", "ARCHIVAL_BROLL", "HISTORICAL_RECONSTRUCTION"
         }
         if requires_claim_evidence:
             if not isinstance(citation_records, list) or not citation_records:
