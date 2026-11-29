@@ -54,7 +54,10 @@ class WikimediaCommonsVisualResearcher:
 
     @staticmethod
     def _plain_text(value: Any) -> str:
-        return " ".join(BeautifulSoup(str(value or ""), "html.parser").get_text(" ").split())
+        raw = str(value or "").strip()
+        if raw.startswith(("https://", "http://")):
+            return raw
+        return " ".join(html.unescape(BeautifulSoup(raw, "html.parser").get_text(" ")).split())
 
     @classmethod
     def _licence_decision(cls, extmetadata: dict[str, Any]) -> tuple[bool, str, str, RightsStatus | None]:
