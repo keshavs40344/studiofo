@@ -44,6 +44,7 @@ def test_end_to_end_waiting_for_voice_then_full_mp4_render(tmp_path: Path) -> No
         ProjectCreate(
             name="Anti-Defection Law Demo",
             chapter_title="Anti-Defection Law and Tenth Schedule",
+            content_category="upsc",
             exam_cycle="UPSC CSE 2026",
             cutoff_date="2026-11-26",
         )
@@ -121,7 +122,7 @@ def test_fastapi_dashboard_and_api(tmp_path: Path) -> None:
 
     r_home = client.get("/")
     assert r_home.status_code == 200
-    assert "Aevora Studio" in r_home.text
+    assert "Vactior Studio" in r_home.text
 
     r_hw = client.get("/api/hardware")
     assert r_hw.status_code == 200

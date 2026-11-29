@@ -71,6 +71,7 @@ def test_autonomous_factory_no_user_voice_with_piper_tts(tmp_path: Path) -> None
         ProjectCreate(
             name="FR Autonomous Factory",
             chapter_title="Fundamental Rights of the Indian Constitution",
+            content_category="upsc",
             target_duration_min=5,
         )
     )

@@ -165,9 +165,9 @@ def test_supervisor_does_not_retry_failed_non_idempotent_production(
 
     assert calls["count"] == 1
     assert result["workflow"]["status"] == "FAILED"
-    # Runtime quarantines the failed production agent as BLOCKED after the
-    # permanent error is recorded; it must not be retried.
-    assert result["agent_states"]["AGENT_01"]["status"] == "BLOCKED"
+    # The active production agent is FAILED for a permanent exception;
+    # dependent stages are BLOCKED and the failed task is never retried.
+    assert result["agent_states"]["AGENT_01"]["status"] == "FAILED"
     assert result["agent_states"]["AGENT_02"]["status"] == "REGISTERED"
     statuses = {
         row[0]: row[1]

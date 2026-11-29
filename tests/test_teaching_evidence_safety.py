@@ -47,7 +47,11 @@ def test_teaching_script_does_not_turn_unverified_notes_into_facts(tmp_path: Pat
 def test_teaching_script_uses_only_verified_claim_text_and_external_source_gate(tmp_path: Path) -> None:
     conn = init_db(tmp_path / "verified.db")
     project = ProjectManager(conn, tmp_path / "projects").create_project(
-        ProjectCreate(name="Verified topic", chapter_title="Urban Heat Islands")
+        ProjectCreate(
+            name="Verified topic",
+            chapter_title="Urban Heat Islands",
+            content_category="upsc",
+        )
     )
     project_dir = Path(project.root_dir)
     evidence = EvidenceEngine(conn, project_dir)

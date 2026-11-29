@@ -73,7 +73,7 @@ def test_staged_pipeline_reuses_upstream_artifacts_when_voice_arrives(
         write(paths["voice"], report)
         return {"status": "COMPLETED", "artifact": str(paths["voice"])}
 
-    def render(self, project_id, project_dir, paths, teaching_obj, voice_obj):
+    def render(self, project_id, project_dir, paths, teaching_obj, voice_obj, project_obj=None):
         calls["render"] += 1
         report = {"render_manifest": {"final_video": str(project_dir / "video" / "final.mp4")},
                   "duration_schedule": {"status": "FITS_TARGET_DURATION"}}

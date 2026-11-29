@@ -226,7 +226,7 @@ def test_academic_stage_runs_bounded_auto_research_without_verifying_claims(
             "fact_checking": "NOT_PERFORMED",
         }
 
-    monkeypatch.setenv("UPSC_STUDIO_AUTO_RESEARCH", "1")
+    monkeypatch.setenv("VACTIOR_AUTO_RESEARCH", "1")
     monkeypatch.setattr(ResearchDiscovery, "discover", fake_discover)
     result = pipeline._stage_academic(project.id, Path(project.root_dir), paths, project)
     report = __import__("json").loads(paths["academic"].read_text(encoding="utf-8"))

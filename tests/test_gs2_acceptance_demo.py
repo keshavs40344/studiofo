@@ -46,6 +46,7 @@ def test_gs2_complete_demo_with_animation_map_chart_otio_and_audit(tmp_path: Pat
         ProjectCreate(
             name="GS2 Anti-Defection Demo",
             chapter_title="Anti-Defection Law and Tenth Schedule",
+            content_category="upsc",
             exam_cycle="UPSC CSE 2026",
             cutoff_date="2026-11-26",
         )

@@ -25,6 +25,15 @@ class ProjectManager:
 
     BACKUP_FORMAT = "upsc-studio-project"
     BACKUP_VERSION = 3
+    BACKUP_MANIFEST_NAME = "vactior_studio_backup.json"
+    LEGACY_BACKUP_MANIFEST_NAMES = (
+        "aevora_studio_backup.json",
+        "upsc_studio_backup.json",
+    )
+    SUPPORTED_BACKUP_MANIFEST_NAMES = (
+        BACKUP_MANIFEST_NAME,
+        *LEGACY_BACKUP_MANIFEST_NAMES,
+    )
     SUPPORTED_BACKUP_VERSIONS = {1, 2, 3}
     MAX_BACKUP_UNCOMPRESSED_BYTES = 20 * 1024 * 1024 * 1024
     PROJECT_DATA_TABLES = (
@@ -355,7 +364,7 @@ class ProjectManager:
         try:
             with zipfile.ZipFile(backup_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
                 archive.writestr(
-                    "aevora_studio_backup.json",
+                    self.BACKUP_MANIFEST_NAME,
                     json.dumps(manifest, ensure_ascii=False, indent=2),
                 )
                 for item in sorted(project_dir.rglob("*")):
@@ -390,7 +399,10 @@ class ProjectManager:
                     raise ValueError("Backup exceeds the configured uncompressed-size limit")
 
                 manifest_info = next(
-                    (item for item in infos if item.filename == "aevora_studio_backup.json"),
+                    (
+                        item for item in infos
+                        if item.filename in self.SUPPORTED_BACKUP_MANIFEST_NAMES
+                    ),
                     None,
                 )
                 if manifest_info is None:
@@ -423,7 +435,7 @@ class ProjectManager:
                 # Validate every entry before extracting any data.
                 file_entries: list[tuple[zipfile.ZipInfo, PurePosixPath]] = []
                 for info in infos:
-                    if info.filename == "aevora_studio_backup.json":
+                    if info.filename in self.SUPPORTED_BACKUP_MANIFEST_NAMES:
                         continue
                     if not info.filename.startswith("project/"):
                         raise ValueError(f"Unexpected backup entry: {info.filename}")
