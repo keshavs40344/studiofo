@@ -188,9 +188,9 @@ class GraphicsGenerator:
             draw.text((bx + 24, y + 84), f"STAGE {idx + 1}", fill=self.ACCENT_GOLD, font=font)
             ly = y + 146
             wrapped_step = textwrap.wrap(step, width=24) or [step]
-            if len(wrapped_step) > 4:
+            if len(wrapped_step) > 6:
                 raise ValueError(
-                    f"Flowchart node {idx + 1} exceeds its text area; split the node into another scene."
+                    f"Flowchart node {idx + 1} exceeds its six-line text area; split the node into another scene."
                 )
             for line in wrapped_step:
                 draw.text((bx + 24, ly), line, fill=self.TEXT_PRIMARY, font=font)
