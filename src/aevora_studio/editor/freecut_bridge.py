@@ -46,12 +46,23 @@ class FreeCutBridge:
             "license": self.LICENSE_NAME,
             "mit_license_preserved": mit_preserved,
             "editor_dir": str(self.editor_dir),
-            "source_present": pkg_json.is_file() and pkg_name == "freecut",
+            "source_present": (
+                pkg_json.is_file()
+                and pkg_name == "freecut"
+                and (self.editor_dir / "src").is_dir()
+                and (self.editor_dir / "vite.config.ts").is_file()
+            ),
             "dependencies_installed": node_modules.is_dir(),
             "build_present": dist_dir.is_dir(),
             "node_available": bool(node_path),
             "npm_available": bool(npm_path),
-            "launch_command": "npm run dev" if pkg_json.is_file() else None,
+            "launch_command": (
+                "npm run dev"
+                if pkg_json.is_file()
+                and (self.editor_dir / "src").is_dir()
+                and (self.editor_dir / "vite.config.ts").is_file()
+                else None
+            ),
             "server_fallback_available": True,
         }
 

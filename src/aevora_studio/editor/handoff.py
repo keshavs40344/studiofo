@@ -6,11 +6,12 @@ import json
 import shutil
 import sqlite3
 from datetime import datetime, timezone
+import subprocess
 from pathlib import Path
 from typing import Any
 
 from aevora_studio.core.paths import sha256_file
-from aevora_studio.db.schemas import SceneSpec
+from aevora_studio.db.schemas import SceneSpec, ProjectStatus
 from aevora_studio.integrations.otio_exporter import export_otio_timeline
 from aevora_studio.qa.auditor import QAAuditor
 
@@ -18,7 +19,7 @@ from aevora_studio.qa.auditor import QAAuditor
 class EditorHandoffEngine:
     """Exports Aevora production timelines to FreeCut/OTIO and imports edited exports."""
 
-    SUPPORTED_IMPORT_EXTENSIONS = {".mp4", ".webm", ".mov"}
+    SUPPORTED_IMPORT_EXTENSIONS = {".mp4"}
 
     def __init__(self, conn: sqlite3.Connection, project_dir: Path) -> None:
         self.conn = conn
@@ -145,9 +146,30 @@ class EditorHandoffEngine:
         compat_path = self.handoff_dir / "compatibility_report.json"
         compat_path.write_text(json.dumps(compat_report, indent=2, ensure_ascii=False), encoding="utf-8")
 
+        from aevora_studio.editor.freecut_bundle import export_freecut_bundle
+        project_row = self.conn.execute(
+            "SELECT name, frame_rate FROM projects WHERE id = ?", (project_id,)
+        ).fetchone()
+        project_name = str(project_row["name"]) if project_row else project_id
+        effective_fps = int(project_row["frame_rate"]) if project_row else fps
+        bundle_path, bundle_report = export_freecut_bundle(
+            project_id=project_id,
+            project_name=project_name,
+            scenes=scenes,
+            output_path=self.handoff_dir / f"{project_id}.freecut.zip",
+            width=width,
+            height=height,
+            fps=effective_fps,
+            narration_path=narration_wav if narration_wav.is_file() else None,
+            subtitles_path=subtitles_srt if subtitles_srt.is_file() else None,
+        )
+
         return {
             "status": "EXPORTED_TO_EDITOR",
             "freecut_project_json": str(fc_path),
+            "freecut_bundle_path": str(bundle_path),
+            "freecut_bundle_size_bytes": bundle_path.stat().st_size,
+            "freecut_bundle_media_count": bundle_report["media_count"],
             "otio_path": str(otio_path),
             "compatibility_report_json": str(compat_path),
             "warnings_count": len(unsupported_notices),
@@ -164,18 +186,43 @@ class EditorHandoffEngine:
         if not src.is_file():
             raise FileNotFoundError(f"Edited video export not found: {src}")
         if src.suffix.lower() not in self.SUPPORTED_IMPORT_EXTENSIONS:
-            raise ValueError(f"Unsupported edited export format: {src.suffix}")
+            raise ValueError(f"Edited export must be an MP4 file; received: {src.suffix or 'no extension'}.")
         if src.stat().st_size == 0:
             raise ValueError("Edited video export file is empty (0 bytes).")
 
+        from aevora_studio.core.hardware import find_ffmpeg
+        ffmpeg = find_ffmpeg()
+        if not ffmpeg:
+            raise RuntimeError("FFmpeg is required to validate an editor export before import.")
+        validation = subprocess.run(
+            [ffmpeg, "-hide_banner", "-v", "error", "-i", str(src),
+             "-map", "0:v:0", "-map", "0:a?", "-f", "null", "-"],
+            capture_output=True, text=True, check=False,
+        )
+        if validation.returncode != 0:
+            detail = validation.stderr.strip()[-1500:]
+            raise ValueError("Edited export failed FFmpeg decode validation: " + detail)
+
         final_dir = self.project_dir / "render" / "final"
         final_dir.mkdir(parents=True, exist_ok=True)
-        dest = final_dir / f"final_video{src.suffix.lower()}"
-        if src != dest.resolve():
-            shutil.copy2(src, dest)
+        dest = final_dir / "final_video.mp4"
+        if src.resolve() != dest.resolve():
+            if dest.is_file():
+                backup_dir = self.handoff_dir / "backups"
+                backup_dir.mkdir(parents=True, exist_ok=True)
+                stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+                shutil.copy2(dest, backup_dir / f"final_video_before_editor_{stamp}.mp4")
+            staged = dest.with_suffix(".mp4.importing")
+            shutil.copy2(src, staged)
+            staged.replace(dest)
 
         digest = sha256_file(dest)
         qa_report = QAAuditor(self.conn, self.project_dir).run_all_checks(project_id)
+        self.conn.execute(
+            "UPDATE projects SET status = ?, updated_at = ? WHERE id = ?",
+            (ProjectStatus.NEEDS_REVIEW.value, datetime.now(timezone.utc).isoformat(), project_id),
+        )
+        self.conn.commit()
 
         receipt = {
             "status": "IMPORTED_FROM_EDITOR",
