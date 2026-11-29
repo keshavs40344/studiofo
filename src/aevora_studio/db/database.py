@@ -173,6 +173,7 @@ def init_db(db_path: Path) -> sqlite3.Connection:
         ("video_format", "TEXT NOT NULL DEFAULT 'mp4'"),
         ("aspect_ratio", "TEXT NOT NULL DEFAULT '16:9'"),
         ("resolution", "TEXT NOT NULL DEFAULT '1920x1080'"),
+        ("frame_rate", "INTEGER NOT NULL DEFAULT 30"),
         ("target_platform", "TEXT NOT NULL DEFAULT 'youtube'"),
         ("audience", "TEXT NOT NULL DEFAULT 'general'"),
         ("language", "TEXT NOT NULL DEFAULT 'en'"),

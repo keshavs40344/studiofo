@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 def utc_now_iso() -> str:
@@ -65,11 +65,12 @@ class QAGateStatus(str, Enum):
 class ProjectCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     chapter_title: str = Field(..., min_length=2, max_length=200)
-    content_category: Literal["upsc", "general_knowledge", "current_affairs", "deep_dive"] = "upsc"
+    content_category: Literal["general", "upsc", "general_knowledge", "current_affairs", "deep_dive"] = "general"
     project_type: str = Field(default="documentary", max_length=64)
     video_format: Literal["mp4", "webm", "mov"] = "mp4"
     aspect_ratio: Literal["16:9", "9:16", "1:1", "custom"] = "16:9"
-    resolution: str = Field(default="1920x1080", max_length=32)
+    frame_rate: int = Field(default=30, ge=12, le=60)
+    resolution: str = Field(default="1920x1080", max_length=32, pattern=r"^\d{3,5}x\d{3,5}$")
     target_platform: str = Field(default="youtube", max_length=64)
     audience: str = Field(default="general", max_length=64)
     language: str = Field(default="en", max_length=32)
@@ -81,6 +82,21 @@ class ProjectCreate(BaseModel):
     cutoff_date: str = Field(default_factory=lambda: datetime.now().astimezone().date().isoformat())
     target_duration_min: int = Field(default=30, ge=1, le=180)
     tts_enabled: bool = Field(default=False)
+
+    @model_validator(mode="after")
+    def validate_output_profile(self) -> "ProjectCreate":
+        width_text, height_text = self.resolution.lower().split("x", 1)
+        width, height = int(width_text), int(height_text)
+        if not (320 <= width <= 3840 and 240 <= height <= 3840):
+            raise ValueError("Resolution must be between 320x240 and 3840x3840.")
+        if width % 2 or height % 2:
+            raise ValueError("Video dimensions must be even for yuv420p output.")
+        if self.aspect_ratio != "custom":
+            ratio_width, ratio_height = map(int, self.aspect_ratio.split(":"))
+            target_ratio = ratio_width / ratio_height
+            if abs((width / height) - target_ratio) / target_ratio > 0.015:
+                raise ValueError("Aspect ratio does not match the selected resolution.")
+        return self
 
 
 class ProjectRecord(ProjectCreate):
