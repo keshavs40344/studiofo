@@ -602,6 +602,7 @@ class StagedChapterPipeline:
                     scene.metadata["rendered_visual_kind"] = str(media_result["visual_kind"])
                     scene.metadata["visual_asset_provenance"] = media_result["provenance"]
                     scene.metadata["media_research_status"] = media_result["status"]
+                    scene.metadata["media_kind"] = media_result.get("media_kind", "STILL_IMAGE")
                 else:
                     asset = graphics.generate_scene_graphic(project_id, project.chapter_title, scene)
                     scene.primary_asset = str(asset)
