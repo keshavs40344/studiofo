@@ -173,11 +173,22 @@ def test_freecut_bridge_and_editor_handoff_roundtrip(tmp_path: Path) -> None:
     pid = proj["id"]
     pdir = Path(proj["root_dir"])
 
-    # Create dummy scene & storyboard
+    # Create a real image asset so the exported editor bundle can decode it.
+    from PIL import Image
+    import io
     (pdir / "storyboard").mkdir(parents=True, exist_ok=True)
     asset = pdir / "graphics" / "scn1.png"
     asset.parent.mkdir(parents=True, exist_ok=True)
-    asset.write_bytes(b"PNGDATA")
+    Image.new("RGB", (640, 360), (32, 64, 96)).save(asset, format="PNG")
+    source_buffer = io.BytesIO()
+    Image.new("RGB", (320, 240), (80, 40, 20)).save(source_buffer, format="PNG")
+    media_upload = client.post(
+        f"/api/projects/{pid}/media",
+        files=[("media_files", ("broll.png", source_buffer.getvalue(), "image/png"))],
+    )
+    assert media_upload.status_code == 200
+    assert media_upload.json()["saved_count"] == 1
+    assert media_upload.json()["rights_status"] == "UNVERIFIED"
     scenes = [
         SceneSpec(
             scene_id="SCN_01",
@@ -206,7 +217,7 @@ def test_freecut_bridge_and_editor_handoff_roundtrip(tmp_path: Path) -> None:
         manifest = json.loads(bundle_zip.read("manifest.json"))
         bundle_project = json.loads(bundle_zip.read("project.json"))
         assert manifest["version"] == "1.0"
-        assert manifest["media"]
+        assert len(manifest["media"]) >= 2
         checksum_manifest = dict(manifest)
         actual_checksum = checksum_manifest.pop("checksum")
         checksum_manifest["checksum"] = ""
@@ -217,6 +228,7 @@ def test_freecut_bridge_and_editor_handoff_roundtrip(tmp_path: Path) -> None:
         assert bundle_project["timeline"]["tracks"]
         assert bundle_project["timeline"]["items"]
     assert exp_data["warnings_count"] >= 1  # Source citations remain in the Vactior sidecar.
+    assert exp_data["freecut_bundle_source_media_count"] == 1
 
     # Test importing an edited MP4 back into the project
     ffmpeg = find_ffmpeg()
@@ -235,7 +247,8 @@ def test_freecut_bridge_and_editor_handoff_roundtrip(tmp_path: Path) -> None:
     assert imp.status_code == 200
     assert imp.json()["status"] == "IMPORTED_FROM_EDITOR"
     assert (pdir / "render" / "final" / "final_video.mp4").is_file()
-    assert mgr.get_project(pid).status.value == "NEEDS_REVIEW"
+    project_detail = client.get(f"/api/projects/{pid}").json()
+    assert project_detail["project"]["status"] == "NEEDS_REVIEW"
 
 
 def test_proxy_media_generator_creates_cpu_safe_proxy(tmp_path: Path) -> None:

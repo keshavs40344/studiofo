@@ -23,6 +23,7 @@ from aevora_studio.db.schemas import (
     ManualQAReview,
     ProjectCreate,
     ProjectStatus,
+    RightsStatus,
     ResearchClaimCreate,
     ResearchDiscoveryRequest,
     ResearchSourceCreate,
@@ -193,6 +194,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <input type="file" id="voice-file" accept=".wav,.mp3,.m4a" />
           <label>Optional source video / audio / image assets</label>
           <input type="file" id="source-media-files" multiple accept="video/*,audio/*,image/*" />
+          <small style="color:var(--muted);">Uploaded assets are saved to this project and added to the editor bundle. Usage rights stay unverified until reviewed.</small>
+          <button class="secondary" onclick="uploadSourceMedia()">Save Source Media to Project</button>
           <button onclick="runPipeline()">Run Production Pipeline</button>
         </div>
         <div class="card" style="background:#0f172a;">
@@ -321,6 +324,22 @@ async function loadHardware() {
   const hw = await res.json();
   document.getElementById('hw-summary').textContent =
     `${hw.cpu_model} | ${hw.total_ram_gb} GB RAM | Free: ${hw.free_disk_gb} GB | FFmpeg: ${hw.ffmpeg_path ? 'OK' : 'MISSING'}`;
+}
+
+async function uploadSourceMedia() {
+  if (!currentProjectId) return;
+  const files = document.getElementById('source-media-files').files;
+  if (!files || !files.length) { alert('Select at least one source media file.'); return; }
+  const form = new FormData();
+  for (const file of files) form.append('media_files', file);
+  const output = document.getElementById('w-output');
+  output.textContent = 'Saving media to the project library...';
+  const response = await fetch(`/api/projects/${currentProjectId}/media`, {method:'POST', body:form});
+  const data = await response.json();
+  output.textContent = JSON.stringify(data, null, 2);
+  if (!response.ok) { alert('Media upload failed: ' + (data.detail || 'Unknown error')); return; }
+  document.getElementById('source-media-files').value = '';
+  alert(`Saved ${data.saved_count} media file(s). Rights remain unverified until reviewed.`);
 }
 
 async function loadEditorStatus() {
@@ -670,10 +689,6 @@ async function runPipeline() {
   if (nf) fd.append('notes_file', nf);
   const vf = document.getElementById('voice-file').files[0];
   if (vf) fd.append('voice_file', vf);
-  for (const asset of document.getElementById('source-media-files').files) {
-    fd.append('media_files', asset);
-  }
-
   document.getElementById('w-output').textContent = 'Running pipeline... please wait.';
   const res = await fetch(`/api/projects/${currentProjectId}/run`, { method: 'POST', body: fd });
   const result = await res.json();
@@ -1035,6 +1050,85 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
         if not path.is_file():
             raise HTTPException(status_code=404, detail="Short subtitles not found.")
         return FileResponse(path, media_type="application/x-subrip", filename=f"{short_id}.srt")
+
+    @app.post("/api/projects/{project_id}/media")
+    async def upload_project_media(
+        project_id: str,
+        media_files: list[UploadFile] = File(...),
+    ) -> dict:
+        try:
+            proj = mgr.get_project(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if not media_files:
+            raise HTTPException(status_code=400, detail="Select at least one media file.")
+        if len(media_files) > 20:
+            raise HTTPException(status_code=413, detail="A maximum of 20 source media files may be uploaded per request.")
+        allowed = {
+            ".mp4", ".mov", ".webm", ".mkv", ".m4v", ".avi",
+            ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg",
+            ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg",
+        }
+        project_dir = Path(proj.root_dir)
+        media_dir = project_dir / "assets" / "source_media"
+        media_dir.mkdir(parents=True, exist_ok=True)
+        saved: list[dict] = []
+        total_bytes = 0
+        ledger = AssetRightsLedger(conn, project_dir)
+        for upload in media_files:
+            original_name = (upload.filename or "").replace("\\", "/").split("/")[-1]
+            suffix = Path(original_name).suffix.lower()
+            if not original_name or suffix not in allowed:
+                raise HTTPException(status_code=415, detail=f"Unsupported source media format: {suffix or 'no extension'}.")
+            destination = media_dir / f"{uuid.uuid4().hex}{suffix}"
+            written = 0
+            try:
+                with destination.open("wb") as output:
+                    while True:
+                        chunk = await upload.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        written += len(chunk)
+                        total_bytes += len(chunk)
+                        if written > 1024 * 1024 * 1024 or total_bytes > 2 * 1024 * 1024 * 1024:
+                            raise HTTPException(status_code=413, detail="Source media limit is 1 GB per file and 2 GB per request.")
+                        output.write(chunk)
+                if written == 0:
+                    raise HTTPException(status_code=400, detail=f"Source media file is empty: {original_name}.")
+                media_kind = (
+                    "user_source_video" if suffix in {".mp4", ".mov", ".webm", ".mkv", ".m4v", ".avi"}
+                    else "user_source_audio" if suffix in {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg"}
+                    else "user_source_image"
+                )
+                asset_id = ledger.register_asset(
+                    project_id=project_id,
+                    asset_type=media_kind,
+                    file_path=destination,
+                    creator="User upload (ownership not verified)",
+                    licence="UNKNOWN_USER_UPLOAD",
+                    rights_status=RightsStatus.UNVERIFIED,
+                    attribution="User-uploaded source media. Licence and permission must be reviewed before publication.",
+                )
+                saved.append({
+                    "asset_id": asset_id,
+                    "file_name": original_name,
+                    "stored_path": str(destination),
+                    "size_bytes": written,
+                    "rights_status": RightsStatus.UNVERIFIED.value,
+                })
+            except HTTPException:
+                destination.unlink(missing_ok=True)
+                raise
+            except Exception:
+                destination.unlink(missing_ok=True)
+                raise
+        return {
+            "project_id": project_id,
+            "saved_count": len(saved),
+            "rights_status": RightsStatus.UNVERIFIED.value,
+            "warning": "Uploaded media is available to the editor bundle, but rights have not been cleared for publication.",
+            "assets": saved,
+        }
 
     @app.post("/api/projects/{project_id}/run")
     def run_project_pipeline(

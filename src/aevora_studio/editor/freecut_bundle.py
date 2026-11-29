@@ -272,8 +272,9 @@ def export_freecut_bundle(
             return [js_number_shape(item) for item in value]
         return value
 
+    manifest = js_number_shape(manifest)
     hash_payload = json.dumps(
-        js_number_shape(manifest), ensure_ascii=False, separators=(",", ":")
+        manifest, ensure_ascii=False, separators=(",", ":")
     ).encode("utf-8")
     manifest["checksum"] = hashlib.sha256(hash_payload).hexdigest()
 
