@@ -1,4 +1,4 @@
-"""CLI entrypoint for launching Aevora Studio local desktop server."""
+"""CLI entrypoint for launching Vactior Studio local desktop server."""
 
 from __future__ import annotations
 

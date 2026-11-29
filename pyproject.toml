@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "aevora-studio"
+name = "vactior-studio"
 version = "0.1.0"
-description = "Local-first UPSC General Studies research, teaching, and video production system"
+description = "Local-first universal video creation, editing, media production and research platform"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",
@@ -19,6 +19,9 @@ dependencies = [
     "requests>=2.31.0",
     "beautifulsoup4>=4.12.0",
 ]
+
+[project.scripts]
+vactior = "vactior_studio.__main__:main"
 
 [project.optional-dependencies]
 docs = [

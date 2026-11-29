@@ -1,3 +1,3 @@
-"""Aevora Studio — Local-first UPSC GS educational production system."""
+"""Vactior Studio internal production engine; retained namespace for migration compatibility."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
