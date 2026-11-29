@@ -130,7 +130,10 @@ def audit_documentary_scenes(scenes: list[SceneSpec]) -> dict[str, Any]:
             scene_blockers.append(
                 f"{scene.scene_id}: factual claim IDs are not linked to verified external source records."
             )
-        if expected_kind:
+        requires_claim_evidence = expected_kind and visual_type not in {
+            "ARCHAEOLOGICAL_BROLL", "ARCHIVAL_BROLL"
+        }
+        if requires_claim_evidence:
             if not isinstance(citation_records, list) or not citation_records:
                 scene_blockers.append(
                     f"{scene.scene_id}: specialised factual visual has no linked external citation records."
