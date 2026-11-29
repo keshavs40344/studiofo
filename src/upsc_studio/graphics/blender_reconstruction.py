@@ -203,12 +203,17 @@ class BlenderReconstructionEngine:
         sources = spec.get("source_records")
         if not isinstance(sources, list) or not sources:
             raise ValueError("3D reconstruction requires at least one linked source record.")
-        if not any(
-            isinstance(item, dict) and str(item.get("title") or "").strip()
+        valid_sources = [
+            item for item in sources
+            if isinstance(item, dict)
+            and str(item.get("id") or "").strip()
+            and str(item.get("title") or "").strip()
             and str(item.get("url") or "").startswith(("https://", "http://"))
-            for item in sources
-        ):
-            raise ValueError("3D reconstruction source records need a title and a valid URL.")
+            and str(item.get("page_or_section") or "").strip()
+        ]
+        if not valid_sources:
+            raise ValueError("3D reconstruction sources need an ID, title, URL, and page/section pinpoint.")
+        source_ids = {str(item["id"]) for item in valid_sources}
 
         objects = spec.get("objects")
         if not isinstance(objects, list) or not objects or len(objects) > 80:
@@ -231,6 +236,10 @@ class BlenderReconstructionEngine:
                     raise ValueError("Reconstruction object dimensions must be greater than zero and at most 100 units.")
             if not str(item.get("name") or "").strip():
                 raise ValueError(f"Reconstruction object {index + 1} needs a descriptive name.")
+            if str(item.get("source_ref") or "") not in source_ids:
+                raise ValueError(
+                    f"Reconstruction object {index + 1} must point to a source record that documents its geometry/material."
+                )
 
         duration = float(spec.get("duration_sec", 8))
         if not 3 <= duration <= 30:
