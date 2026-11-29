@@ -16,7 +16,7 @@ from aevora_studio.db.schemas import SceneSpec, utc_now_iso
 from aevora_studio.integrations.otio_exporter import export_otio_timeline
 
 
-CINEMATIC_RENDER_VERSION = "documentary-camera-motion-v2"
+CINEMATIC_RENDER_VERSION = "documentary-camera-motion-v3-project-grades"
 TRANSITION_DURATION_SEC = 0.4
 SUPPORTED_CAMERA_MOTIONS = {
     "slow_push_in", "slow_pull_out", "pan_left", "pan_right", "drift_up", "drift_down", "static_hold",
@@ -31,6 +31,7 @@ def build_cinematic_filter(
     camera_motion: str = "slow_push_in",
     fade_in: bool = True,
     fade_out: bool = True,
+    visual_style: str = "cinematic_documentary",
 ) -> str:
     """Build a measured Ken Burns camera move, subtle documentary grade and scene fades."""
     if width < 320 or height < 180 or fps < 12 or duration_sec <= 0:
@@ -75,8 +76,16 @@ def build_cinematic_filter(
     filters = [
         f"scale={scaled_w}:{scaled_h}:force_original_aspect_ratio=increase:flags=lanczos",
         f"zoompan=z='{zoom}':x='{x_expr}':y='{y_expr}':d=1:s={width}x{height}:fps={fps}",
-        "eq=contrast=1.06:saturation=1.08:brightness=-0.01",
-        "vignette=PI/5",
+        *{
+            "cinematic_documentary": ["eq=contrast=1.06:saturation=1.08:brightness=-0.01", "vignette=PI/5"],
+            "cinematic": ["eq=contrast=1.06:saturation=1.08:brightness=-0.01", "vignette=PI/5"],
+            "documentary": ["eq=contrast=1.04:saturation=1.03:brightness=-0.005", "vignette=PI/7"],
+            "corporate_clean": ["eq=contrast=1.03:saturation=0.92:brightness=0.01"],
+            "commercial": ["eq=contrast=1.08:saturation=1.12:brightness=0.01"],
+            "minimal_explainer": ["eq=contrast=1.0:saturation=0.95:brightness=0"],
+            "dynamic_social": ["eq=contrast=1.10:saturation=1.18:brightness=0.01", "vignette=PI/8"],
+            "vintage": ["eq=contrast=1.04:saturation=0.84:brightness=0.01", "colorbalance=rs=0.03:bs=-0.02", "vignette=PI/4"],
+        }.get(visual_style, ["eq=contrast=1.06:saturation=1.08:brightness=-0.01", "vignette=PI/5"]),
     ]
     if fade_in:
         filters.append(f"fade=t=in:st=0:d={fade_duration:.3f}")
@@ -154,6 +163,7 @@ class VideoRenderer:
         fps: int = 30,
         resolution: str = "1920x1080",
         enable_transitions: bool = True,
+        visual_style: str = "cinematic_documentary",
     ) -> dict:
         """Render cached per-scene segments (PNG or MP4), apply transitions/chapters, and mux narration."""
         ok_disk, free_gb = check_disk_space_ok(self.project_dir, min_free_gb=1.0)
@@ -177,6 +187,7 @@ class VideoRenderer:
             asset_path = Path(scene.primary_asset)
             is_video_asset = asset_path.suffix.lower() in {".mp4", ".mov", ".mkv"}
             camera_motion = str((scene.metadata or {}).get("camera_motion") or "slow_push_in")
+            scene_style = str((scene.metadata or {}).get("visual_style") or visual_style)
             extend_for_transition = (
                 TRANSITION_DURATION_SEC
                 if enable_transitions and len(scenes) >= 2 and scene_index < len(scenes) - 1
@@ -191,9 +202,10 @@ class VideoRenderer:
                 camera_motion,
                 fade_in=(not enable_transitions or len(scenes) == 1 or scene_index == 0),
                 fade_out=(not enable_transitions or len(scenes) == 1 or scene_index == len(scenes) - 1),
+                visual_style=scene_style,
             )
             input_hash = hashlib.sha256(
-                f"{CINEMATIC_RENDER_VERSION}|{sha256_file(asset_path)}|{scene.estimated_duration_sec}|{render_duration_sec}|{preset}|{fps}|{resolution}|{camera_motion}|{vf_chain}".encode("utf-8")
+                f"{CINEMATIC_RENDER_VERSION}|{sha256_file(asset_path)}|{scene.estimated_duration_sec}|{render_duration_sec}|{preset}|{fps}|{resolution}|{camera_motion}|{scene_style}|{vf_chain}".encode("utf-8")
             ).hexdigest()
 
             seg_path = self.scenes_dir / f"{scene.scene_id}.mp4"

@@ -21,7 +21,7 @@ from aevora_studio.agents.runtime import AgentTaskStore, DependencyScheduler, Ta
 from aevora_studio.audio.processor import VoiceAudioProcessor
 from aevora_studio.core.hardware import detect_hardware
 from aevora_studio.core.paths import sha256_file
-from aevora_studio.db.schemas import ProjectStatus, SceneSpec
+from aevora_studio.db.schemas import ProjectStatus, RightsStatus, SceneSpec
 from aevora_studio.graphics.generator import GraphicsGenerator
 from aevora_studio.graphics.publishing import PublishingPackageBuilder
 from aevora_studio.graphics.rights import AssetRightsLedger
@@ -507,7 +507,8 @@ class StagedChapterPipeline:
         specialist_profile = teaching["specialist_profile"]
         total_words = sum(len(str(s.get("narration", "")).split()) for s in sections)
         scenes = StoryboardDirector(project_dir).build_storyboard(
-            project.chapter_title, sections, expand_beats=total_words > 250
+            project.chapter_title, sections, expand_beats=total_words > 250,
+            visual_style=getattr(project, "visual_style", "cinematic_documentary"),
         )
         rights = AssetRightsLedger(self.conn, project_dir)
         graphics = GraphicsGenerator(project_dir, rights)
@@ -960,18 +961,96 @@ class StagedChapterPipeline:
         return {"status": "COMPLETED", "artifact": str(paths["voice"]),
                 "audio_present": narration.is_file(), "subtitles_present": subtitle_path.is_file()}
 
+    def _stage_voice_silent(self, project_id: str, project_dir: Path,
+                            paths: dict[str, Path]) -> dict[str, Any]:
+        """Create a silent audio bed and timed captions for silent/captions-first projects."""
+        import wave
+
+        scenes = self._scene_specs(project_dir)
+        duration = sum(max(0.0, float(scene.estimated_duration_sec)) for scene in scenes)
+        if duration <= 0:
+            raise RuntimeError("Silent-caption project has no positive scene duration.")
+        audio_path = project_dir / "audio" / "processed" / "silent_track.wav"
+        audio_path.parent.mkdir(parents=True, exist_ok=True)
+        sample_rate = 44100
+        frames_remaining = max(1, int(round(duration * sample_rate)))
+        silent_chunk = b"\x00" * (sample_rate * 4)
+        with wave.open(str(audio_path), "wb") as audio_file:
+            audio_file.setnchannels(2)
+            audio_file.setsampwidth(2)
+            audio_file.setframerate(sample_rate)
+            while frames_remaining > 0:
+                chunk_frames = min(frames_remaining, sample_rate)
+                audio_file.writeframesraw(silent_chunk[:chunk_frames * 4])
+                frames_remaining -= chunk_frames
+
+        def timestamp(seconds: float) -> str:
+            millis = max(0, int(round(seconds * 1000)))
+            hours, remainder = divmod(millis, 3_600_000)
+            minutes, remainder = divmod(remainder, 60_000)
+            whole_seconds, milliseconds = divmod(remainder, 1000)
+            return f"{hours:02d}:{minutes:02d}:{whole_seconds:02d},{milliseconds:03d}"
+
+        subtitle_path = project_dir / "subtitles" / "subtitles.srt"
+        subtitle_path.parent.mkdir(parents=True, exist_ok=True)
+        subtitle_blocks: list[str] = []
+        cursor = 0.0
+        for index, scene in enumerate(scenes, start=1):
+            end = cursor + max(0.0, float(scene.estimated_duration_sec))
+            text = str(scene.narration_text or scene.on_screen_title).strip()
+            if text:
+                subtitle_blocks.append(
+                    f"{index}\n{timestamp(cursor)} --> {timestamp(end)}\n{text}"
+                )
+            cursor = end
+        subtitle_path.write_text("\n\n".join(subtitle_blocks) + "\n", encoding="utf-8")
+
+        AssetRightsLedger(self.conn, project_dir).register_asset(
+            project_id=project_id,
+            asset_type="silent_caption_audio",
+            file_path=audio_path,
+            creator="Vactior Studio",
+            licence="ORIGINAL_GENERATED",
+            rights_status=RightsStatus.ORIGINAL_GENERATED,
+            attribution="Generated silent PCM audio bed for a captions-first timeline.",
+        )
+        report = {
+            "pipeline_status": "VOICE_READY",
+            "audio_report": {
+                "duration_sec": round(duration, 3),
+                "sample_rate": sample_rate,
+                "channels": 2,
+                "mode": "SILENT_CAPTIONS",
+            },
+            "narration_wav": str(audio_path),
+            "subtitles_srt": str(subtitle_path),
+            "voice_capabilities": {"mode": "SILENT_CAPTIONS", "speech_generated": False},
+        }
+        _write_json(paths["voice"], report)
+        return {
+            "status": "COMPLETED",
+            "artifact": str(paths["voice"]),
+            "audio_present": True,
+            "subtitles_present": True,
+            "voice_mode": "SILENT_CAPTIONS",
+        }
+
     def _stage_render(self, project_id: str, project_dir: Path, paths: dict[str, Path],
-                      teaching: dict[str, Any], voice: dict[str, Any]) -> dict[str, Any]:
+                      teaching: dict[str, Any], voice: dict[str, Any],
+                      project: Any | None = None) -> dict[str, Any]:
         scenes = self._scene_specs(project_dir)
         narration = Path(voice["narration_wav"])
         subtitles = Path(voice["subtitles_srt"])
         if not narration.is_file() or not subtitles.is_file():
             raise FileNotFoundError("Voice stage did not produce both narration audio and subtitles.")
+        project = project or self.project_mgr.get_project(project_id)
         hardware = detect_hardware(project_dir)
         manifest = VideoRenderer(self.conn, project_dir).render_project(
             project_id=project_id, scenes=scenes, narration_wav=narration,
             subtitles_srt=subtitles, preset=hardware.recommended_preset,
-            fps=hardware.recommended_fps, resolution=hardware.recommended_resolution,
+            fps=int(getattr(project, "frame_rate", hardware.recommended_fps)),
+            resolution=str(getattr(project, "resolution", hardware.recommended_resolution)),
+            visual_style=str(getattr(project, "visual_style", "cinematic_documentary")),
         )
         from aevora_studio.graphics.lower_thirds import DocumentaryLowerThirds
         chapters_txt = DocumentaryLowerThirds(project_dir).export_youtube_chapters(
@@ -987,13 +1066,13 @@ class StagedChapterPipeline:
             narration_wav=narration,
             subtitles_srt=subtitles,
             preset=hardware.recommended_preset,
-            fps=hardware.recommended_fps,
+            fps=int(getattr(project, "frame_rate", hardware.recommended_fps)),
         )
         sections = teaching["teaching_summary"]["sections"]
         duration = DurationPlanner(TeachingEngine.WORDS_PER_MINUTE).build_schedule(
             project_dir=project_dir, sections=sections,
             target_duration_min=project.target_duration_min,
-            actual_rendered_sec=voice["audio_report"].get("duration_sec"),
+            actual_rendered_sec=(voice.get("audio_report") or {}).get("duration_sec"),
         )
         report = {
             "render_manifest": manifest,
@@ -1070,6 +1149,16 @@ class StagedChapterPipeline:
             "cutoff_date": project.cutoff_date,
             "target_duration_min": project.target_duration_min,
             "tts_enabled": project.tts_enabled,
+            "project_type": project.project_type,
+            "video_format": project.video_format,
+            "aspect_ratio": project.aspect_ratio,
+            "resolution": project.resolution,
+            "frame_rate": project.frame_rate,
+            "target_platform": project.target_platform,
+            "visual_style": project.visual_style,
+            "narration_type": project.narration_type,
+            "editing_preset": project.editing_preset,
+            "export_profile": project.export_profile,
         }
         evidence_fp = _external_evidence_fingerprint(self.conn, project_id)
         academic_fp = _fingerprint({
@@ -1081,15 +1170,27 @@ class StagedChapterPipeline:
         teaching_fp = _fingerprint({"academic": academic_fp, "profile_data": SpecialistProfileEngine().version,
                                     "duration": project.target_duration_min})
         visuals_fp = _fingerprint({"teaching": teaching_fp, "visual_schema": PIPELINE_STAGE_VERSION})
+        from aevora_studio.universal.project_presets import StagePolicyEngine
+        stage_policy = StagePolicyEngine.select_stages(
+            project_type=project.project_type,
+            narration_type=project.narration_type,
+            content_category=project.content_category,
+        )
+        voice_stage_enabled = (
+            stage_policy["stages"]["voice"]["enabled"]
+            or resolved_voice is not None
+            or ai_narration
+        )
         voice_capabilities = None
         if resolved_voice is None and ai_narration:
             voice_capabilities = PiperTTSEngine(project_dir).detect_voice_capabilities()
         voice_fp = _fingerprint({"visuals": visuals_fp, "voice": voice_ref, "ai_narration": ai_narration,
-                                 "capabilities": voice_capabilities})
+                                 "capabilities": voice_capabilities, "voice_stage_enabled": voice_stage_enabled,
+                                 "narration_type": project.narration_type})
         hardware = detect_hardware(project_dir)
         render_fp = _fingerprint({"visuals": visuals_fp, "voice": voice_fp,
-                                  "preset": hardware.recommended_preset, "fps": hardware.recommended_fps,
-                                  "resolution": hardware.recommended_resolution})
+                                  "preset": hardware.recommended_preset, "fps": project.frame_rate,
+                                  "resolution": project.resolution, "visual_style": project.visual_style})
         manual_review_path = project_dir / "qa" / "manual_review.json"
         manual_review_sha256 = (
             sha256_file(manual_review_path) if manual_review_path.is_file() else None
@@ -1111,10 +1212,14 @@ class StagedChapterPipeline:
             "pipeline_visuals": lambda payload: self._stage_visuals(
                 project_id, project_dir, paths, project,
                 _read_json(paths["academic"])["chapter_map"], _read_json(paths["teaching"])),
-            "pipeline_voice": lambda payload: self._stage_voice(
-                project_id, project_dir, paths, resolved_voice, ai_narration),
+            "pipeline_voice": (
+                (lambda payload: self._stage_voice(
+                    project_id, project_dir, paths, resolved_voice, ai_narration))
+                if voice_stage_enabled
+                else (lambda payload: self._stage_voice_silent(project_id, project_dir, paths))
+            ),
             "pipeline_render": lambda payload: self._stage_render(
-                project_id, project_dir, paths, _read_json(paths["teaching"]), _read_json(paths["voice"])),
+                project_id, project_dir, paths, _read_json(paths["teaching"]), _read_json(paths["voice"]), project),
             "pipeline_qa": lambda payload: self._stage_qa(project_id, project_dir, paths),
         }
         specs = [

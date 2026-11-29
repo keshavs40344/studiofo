@@ -46,7 +46,8 @@ class StoryboardDirector:
         return beats
 
     def build_storyboard(
-        self, chapter_title: str, sections: list[dict], expand_beats: bool = False
+        self, chapter_title: str, sections: list[dict], expand_beats: bool = False,
+        visual_style: str = "cinematic_documentary",
     ) -> list[SceneSpec]:
         """Generate scene specs, graphics specs, and transition plan from script sections."""
         scenes: list[SceneSpec] = []
@@ -118,6 +119,7 @@ class StoryboardDirector:
                     "citation_status": "PENDING_EVIDENCE_LEDGER_LINK",
                     "camera_motion": camera_motion,
                     "cinematic_style": "DOCUMENTARY_EDITORIAL",
+                    "visual_style": visual_style,
                 },
             )
             scenes.append(scene)

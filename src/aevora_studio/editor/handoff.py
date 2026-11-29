@@ -162,6 +162,7 @@ class EditorHandoffEngine:
             fps=effective_fps,
             narration_path=narration_wav if narration_wav.is_file() else None,
             subtitles_path=subtitles_srt if subtitles_srt.is_file() else None,
+            source_media_dir=self.project_dir / "assets" / "source_media",
         )
 
         return {
@@ -170,6 +171,7 @@ class EditorHandoffEngine:
             "freecut_bundle_path": str(bundle_path),
             "freecut_bundle_size_bytes": bundle_path.stat().st_size,
             "freecut_bundle_media_count": bundle_report["media_count"],
+            "freecut_bundle_source_media_count": bundle_report["source_media_count"],
             "otio_path": str(otio_path),
             "compatibility_report_json": str(compat_path),
             "warnings_count": len(unsupported_notices),

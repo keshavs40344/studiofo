@@ -6,6 +6,7 @@ import hashlib
 import json
 import mimetypes
 import re
+import subprocess
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -38,6 +39,26 @@ def _media_metadata(path: Path, duration: float, width: int, height: int, fps: i
             media_width, media_height = width, height
     elif mime.startswith("video/"):
         media_width, media_height, media_fps = width, height, float(fps)
+        try:
+            from aevora_studio.core.hardware import find_ffmpeg
+            ffmpeg = find_ffmpeg()
+            if ffmpeg:
+                probe = subprocess.run(
+                    [ffmpeg, "-hide_banner", "-i", str(path)],
+                    capture_output=True, text=True, timeout=20, check=False,
+                )
+                text = probe.stderr
+                duration_match = re.search(r"Duration: (\\d+):(\\d+):(\\d+(?:\\.\\d+)?)", text)
+                if duration_match:
+                    h, m, sec = duration_match.groups()
+                    duration = float(h) * 3600 + float(m) * 60 + float(sec)
+                stream_match = re.search(r"Video: ([^,\\s]+).*?(\\d{3,5})x(\\d{3,5}).*?(\\d+(?:\\.\\d+)?) fps", text)
+                if stream_match:
+                    codec_name, w, h, source_fps = stream_match.groups()
+                    codec = codec_name
+                    media_width, media_height, media_fps = int(w), int(h), float(source_fps)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
     return {
         "mimeType": mime,
         "metadata": {
@@ -61,6 +82,7 @@ def export_freecut_bundle(
     fps: int = 30,
     narration_path: Path | None = None,
     subtitles_path: Path | None = None,
+    source_media_dir: Path | None = None,
 ) -> tuple[Path, dict[str, Any]]:
     """Write FreeCut's documented manifest.json + project.json + media/{hash}/ files."""
     if width < 320 or height < 240 or fps < 1 or fps > 240:
@@ -170,6 +192,18 @@ def export_freecut_bundle(
         video_cursor += frames
         total_frames = max(total_frames, video_cursor)
 
+    source_media_count = 0
+    if source_media_dir and Path(source_media_dir).is_dir():
+        allowed_media = {
+            ".mp4", ".mov", ".webm", ".mkv", ".m4v", ".avi",
+            ".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg",
+            ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg",
+        }
+        for source_asset in sorted(Path(source_media_dir).iterdir()):
+            if source_asset.is_file() and source_asset.suffix.lower() in allowed_media:
+                if register_media(source_asset, 0.0, "source_library"):
+                    source_media_count += 1
+
     narration_id = None
     if narration_path and Path(narration_path).is_file():
         narration_id = register_media(narration_path, total_frames / fps, "audio")
@@ -229,7 +263,18 @@ def export_freecut_bundle(
         ],
         "checksum": "",
     }
-    hash_payload = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    def js_number_shape(value: Any) -> Any:
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        if isinstance(value, dict):
+            return {key: js_number_shape(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [js_number_shape(item) for item in value]
+        return value
+
+    hash_payload = json.dumps(
+        js_number_shape(manifest), ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
     manifest["checksum"] = hashlib.sha256(hash_payload).hexdigest()
 
     tmp_path = output_path.with_suffix(output_path.suffix + ".tmp")
@@ -250,6 +295,7 @@ def export_freecut_bundle(
 
     return output_path, {
         "media_count": len(assets),
+        "source_media_count": source_media_count,
         "track_count": len(timeline["tracks"]),
         "item_count": len(items),
         "total_duration_sec": round(total_frames / fps, 3),
