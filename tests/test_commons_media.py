@@ -137,3 +137,97 @@ def test_commons_research_downloads_composes_and_registers_rights(tmp_path: Path
         (project.id, RightsStatus.LICENSED.value),
     ).fetchone()[0]
     assert registered == 2
+
+
+class _FakeVideoSession:
+    def __init__(self, video_bytes: bytes) -> None:
+        self.headers: dict[str, str] = {}
+        self.video_bytes = video_bytes
+
+    def get(self, url: str, **kwargs):
+        if "commons.wikimedia.org/w/api.php" in url:
+            assert "filetype:video" in kwargs["params"]["gsrsearch"]
+            return _FakeResponse(
+                {
+                    "query": {
+                        "pages": [
+                            {
+                                "pageid": 456,
+                                "title": "File:Harappa excavation moving footage.webm",
+                                "canonicalurl": "https://commons.wikimedia.org/wiki/File:Harappa_excavation_moving_footage.webm",
+                                "imageinfo": [
+                                    {
+                                        "mime": "video/webm",
+                                        "width": 1280,
+                                        "height": 720,
+                                        "size": len(self.video_bytes),
+                                        "url": "https://upload.wikimedia.org/example.webm",
+                                        "extmetadata": {
+                                            "LicenseShortName": {"value": "CC BY 4.0"},
+                                            "LicenseUrl": {"value": "https://creativecommons.org/licenses/by/4.0/"},
+                                            "Artist": {"value": "Example Moving Image Archivist"},
+                                            "Credit": {"value": "Example Archive"},
+                                            "ImageDescription": {"value": "Moving footage of Harappa excavation"},
+                                        },
+                                    }
+                                ],
+                            }
+                        ]
+                    }
+                }
+            )
+        if url.startswith("https://upload.wikimedia.org/"):
+            return _FakeResponse(binary=self.video_bytes)
+        raise AssertionError(f"Unexpected URL: {url}")
+
+
+def test_commons_prefers_licensed_moving_archival_footage_and_burns_credits(tmp_path: Path, monkeypatch) -> None:
+    import upsc_studio.graphics.commons_media as media_module
+
+    conn = init_db(tmp_path / "commons_video.db")
+    project = ProjectManager(conn, tmp_path / "projects").create_project(
+        ProjectCreate(name="Commons video", chapter_title="Indus Valley Civilization", content_category="deep_dive")
+    )
+    project_dir = Path(project.root_dir)
+    rights = AssetRightsLedger(conn, project_dir)
+    session = _FakeVideoSession(b"fake-webm-stream")
+    researcher = WikimediaCommonsVisualResearcher(project_dir, rights, session=session)
+
+    monkeypatch.setattr(media_module, "find_ffmpeg", lambda: "ffmpeg-test.exe")
+    commands: list[list[str]] = []
+
+    def fake_run(command, **kwargs):
+        commands.append(list(command))
+        if command[-1].endswith(".mp4"):
+            Path(command[-1]).write_bytes(b"fake-but-nonempty-mp4-output" * 1000)
+        return None
+
+    monkeypatch.setattr(media_module.subprocess, "run", fake_run)
+    scene = SceneSpec(
+        scene_id="SCN_VIDEO_01",
+        section_id="SEC_ARCH",
+        section_title="Harappa Excavation Site",
+        learning_objective="Examine archaeological field evidence",
+        narration_text="Moving imagery shows the excavation context.",
+        estimated_duration_sec=12,
+        visual_category="Archaeological B-roll",
+        on_screen_title="Harappa Excavation Site",
+        metadata={"visual_type": "ARCHAEOLOGICAL_BROLL"},
+    )
+
+    result = researcher.research_scene(
+        project.id, scene, "Indus Valley Harappa archaeological excavation moving footage"
+    )
+
+    assert result["status"] == "ARCHIVAL_VISUAL_READY"
+    assert result["media_kind"] == "VIDEO"
+    assert result["visual_kind"] == "ARCHAEOLOGICAL_BROLL"
+    assert Path(result["asset_path"]).suffix == ".mp4"
+    assert Path(result["asset_path"]).is_file()
+    assert result["provenance"]["licence"] == "CC BY 4.0"
+    assert any("overlay=0:0" in argument for command in commands for argument in command)
+    registered = conn.execute(
+        "SELECT COUNT(*) FROM assets WHERE project_id = ? AND rights_status = ?",
+        (project.id, RightsStatus.LICENSED.value),
+    ).fetchone()[0]
+    assert registered == 2
