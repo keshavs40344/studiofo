@@ -24,6 +24,8 @@ class VisualType(str, Enum):
     ANIMATED_LABELS = "ANIMATED_LABELS"
     ANNOTATED_ILLUSTRATION = "ANNOTATED_ILLUSTRATION"
     STEP_MECHANISM = "STEP_MECHANISM"
+    ARCHAEOLOGICAL_BROLL = "ARCHAEOLOGICAL_BROLL"
+    ARCHIVAL_BROLL = "ARCHIVAL_BROLL"
     CONCEPT_CARD = "CONCEPT_CARD"
 
 
@@ -115,6 +117,32 @@ class VisualDirectionEngine:
             )
 
         text = f"{title} {objective} {narration}".lower()
+
+        # Evidence-led still-image B-roll for artefacts, excavations, monuments and archival topics.
+        if re.search(
+            r"\\b(?:archaeolog(?:y|ical)|excavation|artefact|artifact|pottery|terracotta|seal impression|bronze statue|beads|burial|grave goods|inscription|indus script|great bath|dockyard|citadel|ruins|mohenjo.?daro|harappa|dholavira|lothal|sinauli)\\b",
+            text,
+        ):
+            return VisualDirectionDecision(
+                scene_id=scene_id, section_id=section_id, section_title=title,
+                visual_type=VisualType.ARCHAEOLOGICAL_BROLL,
+                rationale="Material culture and archaeological sites are best shown with attributable excavation and artefact photographs.",
+                recommended_animation="licensed_archival_broll_ken_burns",
+                required_evidence_type="Wikimedia Commons CC BY / CC0 / Public Domain media metadata",
+                layout=layout,
+            )
+        if re.search(
+            r"\\b(?:world war|wwi|wwii|first world war|second world war|battlefield|trench warfare|space race|satellite|spacecraft|telescope|observatory|rocket launch|industrial revolution|archival photograph)\\b",
+            text,
+        ):
+            return VisualDirectionDecision(
+                scene_id=scene_id, section_id=section_id, section_title=title,
+                visual_type=VisualType.ARCHIVAL_BROLL,
+                rationale="Historical and scientific documentary scenes benefit from attributable archival photographs.",
+                recommended_animation="licensed_archival_broll_ken_burns",
+                required_evidence_type="Wikimedia Commons CC BY / CC0 / Public Domain media metadata",
+                layout=layout,
+            )
 
         # Check in priority order of specific pedagogical requirements
         if re.search(self.KEYWORDS[VisualType.SPLIT_COMPARISON], text):
