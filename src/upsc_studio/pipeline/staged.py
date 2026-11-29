@@ -488,8 +488,10 @@ class StagedChapterPipeline:
         from upsc_studio.graphics.documentary_animations import DocumentaryAnimationSuite
         from upsc_studio.graphics.geojson_renderer import GeoJSONMapRenderer
         from upsc_studio.graphics.commons_media import WikimediaCommonsVisualResearcher
+        from upsc_studio.graphics.blender_reconstruction import BlenderReconstructionEngine
         doc_anim = DocumentaryAnimationSuite(project_dir, rights)
         geojson_maps = GeoJSONMapRenderer(project_dir, rights)
+        reconstruction_engine = BlenderReconstructionEngine(project_dir, rights)
         media_flag = os.getenv("UPSC_STUDIO_MEDIA_RESEARCH_ENABLED")
         media_research_enabled = (
             media_flag.strip().lower() in {"1", "true", "yes", "on"}
@@ -505,7 +507,7 @@ class StagedChapterPipeline:
             "HISTORICAL_TIMELINE", "GEOGRAPHICAL_MAP", "SPLIT_COMPARISON",
             "BEFORE_AFTER", "CAUSE_AND_EFFECT", "INSTITUTIONAL_DIAGRAM",
             "FLOWCHART", "STEP_BY_STEP_MECHANISM", "SCIENTIFIC_ILLUSTRATION",
-            "DATA_VISUALISATION", "STATISTICAL_COMPARISON",
+            "DATA_VISUALISATION", "STATISTICAL_COMPARISON", "HISTORICAL_RECONSTRUCTION",
         }
         for idx, scene in enumerate(scenes):
             vtype = str((scene.metadata or {}).get("visual_type") or "").upper()
@@ -559,7 +561,29 @@ class StagedChapterPipeline:
             citation = "; ".join(citations[:3]) if citations else "Source attribution pending review"
             clip_dur = min(10.0, max(5.0, float(scene.estimated_duration_sec)))
 
-            if vtype in {"ARCHAEOLOGICAL_BROLL", "ARCHIVAL_BROLL"}:
+            if vtype == "HISTORICAL_RECONSTRUCTION":
+                reconstruction_spec = (scene.metadata or {}).get("reconstruction_spec")
+                if isinstance(reconstruction_spec, dict):
+                    try:
+                        asset = reconstruction_engine.render(project_id, scene.scene_id, reconstruction_spec)
+                        scene.primary_asset = str(asset)
+                        scene.metadata["rendered_visual_kind"] = "HISTORICAL_RECONSTRUCTION_3D"
+                    except (ValueError, RuntimeError, OSError) as exc:
+                        asset = graphics.generate_scene_graphic(project_id, project.chapter_title, scene)
+                        scene.primary_asset = str(asset)
+                        scene.metadata["rendered_visual_kind"] = "CONCEPT_CARD_NOT_3D_RECONSTRUCTION"
+                        scene.metadata["visual_data_warning"] = (
+                            f"Source-backed 3D reconstruction was not rendered: {type(exc).__name__}: {str(exc)[:240]}. "
+                            "The concept card is a draft only and blocks publication."
+                        )
+                else:
+                    asset = graphics.generate_scene_graphic(project_id, project.chapter_title, scene)
+                    scene.primary_asset = str(asset)
+                    scene.metadata["rendered_visual_kind"] = "CONCEPT_CARD_NOT_3D_RECONSTRUCTION"
+                    scene.metadata["visual_data_warning"] = (
+                        "No source-backed reconstruction_spec was supplied. A concept card was generated only as a draft."
+                    )
+            elif vtype in {"ARCHAEOLOGICAL_BROLL", "ARCHIVAL_BROLL"}:
                 media_result = (
                     commons_media.research_scene(
                         project_id,
