@@ -37,6 +37,8 @@ _REQUIRED_SPECIALIZED_TYPES = {
     "CAUSE_AND_EFFECT": "CAUSE_EFFECT",
     "SPLIT_COMPARISON": "BEFORE_AFTER_COMPARISON",
     "BEFORE_AFTER": "BEFORE_AFTER_COMPARISON",
+    "ARCHAEOLOGICAL_BROLL": "ARCHAEOLOGICAL_BROLL",
+    "ARCHIVAL_BROLL": "ARCHIVAL_BROLL",
 }
 
 
@@ -107,6 +109,22 @@ def audit_documentary_scenes(scenes: list[SceneSpec]) -> dict[str, Any]:
         if visual_warning:
             scene_blockers.append(f"{scene.scene_id}: {visual_warning}")
 
+        if visual_type in {"ARCHAEOLOGICAL_BROLL", "ARCHIVAL_BROLL"}:
+            media = metadata.get("visual_asset_provenance")
+            if not isinstance(media, dict):
+                scene_blockers.append(
+                    f"{scene.scene_id}: archival B-roll has no licence/provenance record."
+                )
+            else:
+                for key in ("title", "licence", "source_url"):
+                    if not str(media.get(key) or "").strip():
+                        scene_blockers.append(
+                            f"{scene.scene_id}: archival media provenance is missing {key}."
+                        )
+                if not str(media.get("artist") or "").strip():
+                    scene_warnings.append(
+                        f"{scene.scene_id}: Commons creator metadata is unavailable; inspect the source page before export."
+                    )
         citation_records = metadata.get("citation_records")
         if scene.claim_ids and metadata.get("citation_status") != "VERIFIED_EXTERNAL_SOURCE_LINKED":
             scene_blockers.append(
