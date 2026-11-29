@@ -487,8 +487,19 @@ class StagedChapterPipeline:
 
         from upsc_studio.graphics.documentary_animations import DocumentaryAnimationSuite
         from upsc_studio.graphics.geojson_renderer import GeoJSONMapRenderer
+        from upsc_studio.graphics.commons_media import WikimediaCommonsVisualResearcher
         doc_anim = DocumentaryAnimationSuite(project_dir, rights)
         geojson_maps = GeoJSONMapRenderer(project_dir, rights)
+        media_flag = os.getenv("UPSC_STUDIO_MEDIA_RESEARCH_ENABLED")
+        media_research_enabled = (
+            media_flag.strip().lower() in {"1", "true", "yes", "on"}
+            if media_flag is not None
+            else os.getenv("CI", "").strip().lower() != "true"
+        )
+        commons_media = (
+            WikimediaCommonsVisualResearcher(project_dir, rights)
+            if media_research_enabled else None
+        )
 
         specialised_visual_types = {
             "HISTORICAL_TIMELINE", "GEOGRAPHICAL_MAP", "SPLIT_COMPARISON",
@@ -548,7 +559,33 @@ class StagedChapterPipeline:
             citation = "; ".join(citations[:3]) if citations else "Source attribution pending review"
             clip_dur = min(10.0, max(5.0, float(scene.estimated_duration_sec)))
 
-            if idx == 0 and vtype not in specialised_visual_types:
+            if vtype in {"ARCHAEOLOGICAL_BROLL", "ARCHIVAL_BROLL"}:
+                media_result = (
+                    commons_media.research_scene(
+                        project_id,
+                        scene,
+                        " ".join(
+                            [project.chapter_title, scene.section_title, scene.learning_objective, "archaeological archival photograph"]
+                        ),
+                    )
+                    if commons_media else {"status": "MEDIA_RESEARCH_DISABLED", "asset_path": None}
+                )
+                if media_result.get("status") == "ARCHIVAL_VISUAL_READY":
+                    scene.primary_asset = str(media_result["asset_path"])
+                    scene.metadata["rendered_visual_kind"] = str(media_result["visual_kind"])
+                    scene.metadata["visual_asset_provenance"] = media_result["provenance"]
+                    scene.metadata["media_research_status"] = media_result["status"]
+                else:
+                    asset = graphics.generate_scene_graphic(project_id, project.chapter_title, scene)
+                    scene.primary_asset = str(asset)
+                    scene.metadata["rendered_visual_kind"] = "CONCEPT_CARD_NOT_ARCHIVAL_BROLL"
+                    scene.metadata["visual_data_warning"] = (
+                        "The requested archival/archaeological B-roll could not be sourced from an eligible licence. "
+                        "A concept card was generated only as a draft; publication is blocked."
+                    )
+                    scene.metadata["media_research_status"] = media_result.get("status", "NO_ELIGIBLE_MEDIA")
+                    scene.metadata["media_research_diagnostics"] = media_result.get("failures", [])
+            elif idx == 0 and vtype not in specialised_visual_types:
                 asset = graphics.generate_scene_graphic(project_id, project.chapter_title, scene)
                 scene.metadata["rendered_visual_kind"] = "TITLE_OR_CONCEPT_GRAPHIC"
                 scene.primary_asset = str(asset)
