@@ -173,7 +173,7 @@ def test_supervisor_does_not_retry_failed_non_idempotent_production(
         row[0]: row[1]
         for row in conn.execute("SELECT handler, status FROM agent_tasks").fetchall()
     }
-    assert statuses["chapter_pipeline"] == "FAILED"
+    assert statuses["chapter_pipeline"] == "REVIEW_REQUIRED"
     assert statuses["editorial_packaging"] == "BLOCKED"
     assert statuses["gated_private_publish"] == "BLOCKED"
 
