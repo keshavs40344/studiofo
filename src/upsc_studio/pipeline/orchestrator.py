@@ -119,6 +119,49 @@ class ChapterPipeline:
         # 5. Storyboard, Multi-Modal Documentary Visuals & Publishing Package
         director = StoryboardDirector(project_dir)
         scenes = director.build_storyboard(project.chapter_title, teaching_summary["sections"])
+        # Resolve source titles before any graphic is rendered. Claim IDs are never
+        # printed as if they were bibliography entries.
+        for scene in scenes:
+            citations: list[str] = []
+            citation_records: list[dict[str, str | None]] = []
+            for claim_id in scene.claim_ids:
+                source_row = self.conn.execute(
+                    """
+                    SELECT c.status, c.page_or_section, s.title, s.publisher, s.url, s.source_tier
+                    FROM claims AS c
+                    JOIN sources AS s ON s.id = c.source_id
+                    WHERE c.project_id = ? AND c.id = ?
+                    """,
+                    (project_id, claim_id),
+                ).fetchone()
+                if (
+                    source_row
+                    and source_row["status"] == "VERIFIED"
+                    and source_row["source_tier"] != "USER_NOTES"
+                    and source_row["url"]
+                    and str(source_row["url"]).strip()
+                ):
+                    title = str(source_row["title"] or "").strip()
+                    if source_row["publisher"]:
+                        title += f" — {str(source_row['publisher']).strip()}"
+                    if source_row["page_or_section"]:
+                        title += f" — {str(source_row['page_or_section']).strip()}"
+                    if title not in citations:
+                        citations.append(title)
+                    citation_records.append({
+                        "claim_id": claim_id,
+                        "title": str(source_row["title"] or "").strip(),
+                        "publisher": str(source_row["publisher"] or "").strip(),
+                        "url": str(source_row["url"] or "").strip(),
+                        "page_or_section": str(source_row["page_or_section"] or "").strip() or None,
+                        "source_tier": str(source_row["source_tier"] or "").strip(),
+                    })
+            scene.source_citations = citations
+            scene.metadata["citation_records"] = citation_records
+            scene.metadata["citation_status"] = (
+                "VERIFIED_EXTERNAL_SOURCE_LINKED" if citations else "SOURCE_REVIEW_REQUIRED"
+            )
+
         rights_ledger = AssetRightsLedger(self.conn, project_dir)
         gfx = GraphicsGenerator(project_dir, rights_ledger)
         anim_engine = AnimationEngine(project_dir, rights_ledger)
@@ -140,6 +183,7 @@ class ChapterPipeline:
                     ref_date=project.cutoff_date,
                 )
                 scene.primary_asset = str(img_path)
+                scene.metadata["rendered_visual_kind"] = "INSTITUTIONAL_RELATIONSHIP_DIAGRAM"
             elif scene.scene_id == "SCN_03":
                 anim_res = anim_engine.render_process_animation(
                     project_id,
@@ -150,6 +194,7 @@ class ChapterPipeline:
                     duration_sec=min(6.0, scene.estimated_duration_sec),
                 )
                 scene.primary_asset = anim_res["output_mp4"]
+                scene.metadata["rendered_visual_kind"] = "PROCESS_DEMONSTRATION"
             elif scene.scene_id == "SCN_04":
                 img_path = vis_engine.render_split_comparison(
                     project_id,
@@ -162,9 +207,16 @@ class ChapterPipeline:
                     source_label=", ".join(scene.source_citations),
                 )
                 scene.primary_asset = str(img_path)
+                scene.metadata["rendered_visual_kind"] = "BEFORE_AFTER_COMPARISON"
             else:
                 img_path = gfx.generate_scene_graphic(project_id, project.chapter_title, scene)
                 scene.primary_asset = str(img_path)
+                scene.metadata["rendered_visual_kind"] = "CONCEPT_CARD"
+                if str(scene.metadata.get("visual_type", "")).upper() != "CONCEPT_CARD":
+                    scene.metadata["visual_data_warning"] = (
+                        "Legacy renderer generated a concept card instead of the requested specialist visual. "
+                        "This draft cannot pass the visual release gate."
+                    )
 
         pub_pkg = PublishingPackageBuilder(project_dir, rights_ledger).build_package(
             project_id=project_id,
@@ -271,10 +323,20 @@ class ChapterPipeline:
         ten_gates = TenGateAuditor(self.conn, project_dir).run_ten_gates(
             project_id, scenes, Path(render_manifest["final_video"])
         )
+        ten_gates_passed = (
+            ten_gates.get("all_gates_passed") is True
+            and not ten_gates.get("failed_gates")
+            and not ten_gates.get("pending_gates")
+        )
         final_status = (
-            ProjectStatus.NEEDS_REVIEW
-            if qa_report["academic"]["status"] != "PASSED" or qa_report["media"]["status"] != "PASSED"
-            else ProjectStatus.APPROVED
+            ProjectStatus.APPROVED
+            if (
+                qa_report["academic"]["status"] == "PASSED"
+                and qa_report["rights"]["status"] == "PASSED"
+                and qa_report["media"]["status"] == "PASSED"
+                and ten_gates_passed
+            )
+            else ProjectStatus.NEEDS_REVIEW
         )
         self.project_mgr.update_status(project_id, final_status)
         logger.info("Pipeline finished with status %s", final_status.value)
