@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate
-from upsc_studio.pipeline.staged import StagedChapterPipeline
-from upsc_studio.projects.manager import ProjectManager
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate
+from aevora_studio.pipeline.staged import StagedChapterPipeline
+from aevora_studio.projects.manager import ProjectManager
 
 
 def test_project_bundle_preserves_source_and_voice_for_later_resume(tmp_path: Path) -> None:

@@ -15,20 +15,20 @@ from pathlib import Path
 from PIL import Image
 import pytest
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate
-from upsc_studio.graphics.design_system import (
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate
+from aevora_studio.graphics.design_system import (
     ColorPalette,
     LayoutOrientation,
     calculate_contrast_ratio,
     verify_wcag_aa,
 )
-from upsc_studio.graphics.documentary_animations import DocumentaryAnimationSuite
-from upsc_studio.graphics.evidence_graphics import EvidenceGraphicsGenerator
-from upsc_studio.graphics.rights import AssetRightsLedger
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.storyboard.director import StoryboardDirector
-from upsc_studio.storyboard.visual_director import VisualDirectionEngine, VisualType
+from aevora_studio.graphics.documentary_animations import DocumentaryAnimationSuite
+from aevora_studio.graphics.evidence_graphics import EvidenceGraphicsGenerator
+from aevora_studio.graphics.rights import AssetRightsLedger
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.storyboard.director import StoryboardDirector
+from aevora_studio.storyboard.visual_director import VisualDirectionEngine, VisualType
 
 
 def test_visual_direction_engine_selection() -> None:

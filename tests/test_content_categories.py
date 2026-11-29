@@ -4,13 +4,13 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate
-from upsc_studio.pipeline.staged import StagedChapterPipeline
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.auditor import QAAuditor
-from upsc_studio.teaching.engine import TeachingEngine
-from upsc_studio.research.verifier import EvidenceEngine
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate
+from aevora_studio.pipeline.staged import StagedChapterPipeline
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.auditor import QAAuditor
+from aevora_studio.teaching.engine import TeachingEngine
+from aevora_studio.research.verifier import EvidenceEngine
 
 
 def test_legacy_database_migrates_to_upsc_category_by_default(tmp_path: Path) -> None:
@@ -101,7 +101,7 @@ def test_general_knowledge_uses_topic_map_instead_of_upsc_syllabus(
         raise AssertionError("UPSC syllabus engine must not run for general knowledge")
 
     monkeypatch.setattr(
-        "upsc_studio.pipeline.staged.SyllabusEngine.map_chapter",
+        "aevora_studio.pipeline.staged.SyllabusEngine.map_chapter",
         forbidden_upsc_map,
     )
     report = pipeline._stage_academic(
@@ -195,8 +195,8 @@ def test_current_affairs_rejects_sources_after_the_project_cutoff(tmp_path: Path
 def test_academic_stage_runs_bounded_auto_research_without_verifying_claims(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from upsc_studio.pipeline.staged import StagedChapterPipeline
-    from upsc_studio.research.discovery import ResearchDiscovery
+    from aevora_studio.pipeline.staged import StagedChapterPipeline
+    from aevora_studio.research.discovery import ResearchDiscovery
 
     conn = init_db(tmp_path / "auto-research.db")
     project = ProjectManager(conn, tmp_path / "projects").create_project(

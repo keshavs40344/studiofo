@@ -6,12 +6,12 @@ import json
 import sqlite3
 from pathlib import Path
 
-from upsc_studio.agents import supervisor as supervisor_module
-from upsc_studio.agents.supervisor import ExecutiveProducer
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, SceneSpec
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.research.verifier import EvidenceEngine
+from aevora_studio.agents import supervisor as supervisor_module
+from aevora_studio.agents.supervisor import ExecutiveProducer
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, SceneSpec
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.research.verifier import EvidenceEngine
 
 
 def _scene() -> SceneSpec:

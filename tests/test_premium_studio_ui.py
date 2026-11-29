@@ -6,8 +6,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from upsc_studio.desktop_launcher import find_available_port
-from upsc_studio.web.app import create_app
+from aevora_studio.desktop_launcher import find_available_port
+from aevora_studio.web.app import create_app
 
 
 def test_system_preflight_endpoint_and_premium_ui_elements(tmp_path: Path) -> None:

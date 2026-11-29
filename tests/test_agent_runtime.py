@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from upsc_studio.agents.runtime import AgentTaskStore, DependencyScheduler, TaskSpec
+from aevora_studio.agents.runtime import AgentTaskStore, DependencyScheduler, TaskSpec
 
 
 def make_runtime():

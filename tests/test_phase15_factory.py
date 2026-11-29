@@ -6,17 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from upsc_studio.agents.contracts import AGENT_REGISTRY
-from upsc_studio.agents.supervisor import ExecutiveProducer
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.publishing.youtube_publisher import (
+from aevora_studio.agents.contracts import AGENT_REGISTRY
+from aevora_studio.agents.supervisor import ExecutiveProducer
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.publishing.youtube_publisher import (
     DEFAULT_PRIVACY_STATUS,
     YouTubePublisher,
 )
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.tts.pronunciation import PronunciationNormalizer
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.tts.pronunciation import PronunciationNormalizer
 
 
 def test_agent_registry_and_retry_recovery(tmp_path: Path) -> None:

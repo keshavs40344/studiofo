@@ -6,14 +6,14 @@ import json
 from pathlib import Path
 import pytest
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.teaching.concept_explainer import ConceptExplainerEngine, ExplanationCoverage
-from upsc_studio.teaching.engine import TeachingEngine
-from upsc_studio.teaching.study_pack import StudyPackBuilder
-from upsc_studio.teaching.topic_map import ConceptCategory, ContentPillar, TopicConcept, TopicMapBuilder
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.teaching.concept_explainer import ConceptExplainerEngine, ExplanationCoverage
+from aevora_studio.teaching.engine import TeachingEngine
+from aevora_studio.teaching.study_pack import StudyPackBuilder
+from aevora_studio.teaching.topic_map import ConceptCategory, ContentPillar, TopicConcept, TopicMapBuilder
 
 
 def test_structured_topic_map_generation_and_components(tmp_path: Path) -> None:

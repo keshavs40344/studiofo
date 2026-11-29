@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from upsc_studio.web.app import create_app
+from aevora_studio.web.app import create_app
 
 
 def test_dashboard_research_source_claim_and_human_verification_flow(tmp_path) -> None:

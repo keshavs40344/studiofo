@@ -4,11 +4,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, SceneSpec
-from upsc_studio.pipeline.staged import StagedChapterPipeline
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.audio.processor import VoiceAudioProcessor
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, SceneSpec
+from aevora_studio.pipeline.staged import StagedChapterPipeline
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.audio.processor import VoiceAudioProcessor
 
 
 def _scene(scene_id: str, duration: float) -> SceneSpec:

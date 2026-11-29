@@ -6,11 +6,11 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import SceneSpec
-from upsc_studio.qa.ten_gates import TenGateAuditor
-import upsc_studio.web.app as web_module
-from upsc_studio.web.app import create_app
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import SceneSpec
+from aevora_studio.qa.ten_gates import TenGateAuditor
+import aevora_studio.web.app as web_module
+from aevora_studio.web.app import create_app
 
 
 def _prepare_approved_project(tmp_path: Path):

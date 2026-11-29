@@ -7,11 +7,11 @@ from typing import Any
 
 from PIL import Image
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, RightsStatus, SceneSpec
-from upsc_studio.graphics.commons_media import WikimediaCommonsVisualResearcher
-from upsc_studio.graphics.rights import AssetRightsLedger
-from upsc_studio.projects.manager import ProjectManager
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, RightsStatus, SceneSpec
+from aevora_studio.graphics.commons_media import WikimediaCommonsVisualResearcher
+from aevora_studio.graphics.rights import AssetRightsLedger
+from aevora_studio.projects.manager import ProjectManager
 
 
 def test_commons_licence_filter_accepts_cc_by_and_public_domain_only() -> None:
@@ -182,7 +182,7 @@ class _FakeVideoSession:
 
 
 def test_commons_prefers_licensed_moving_archival_footage_and_burns_credits(tmp_path: Path, monkeypatch) -> None:
-    import upsc_studio.graphics.commons_media as media_module
+    import aevora_studio.graphics.commons_media as media_module
 
     conn = init_db(tmp_path / "commons_video.db")
     project = ProjectManager(conn, tmp_path / "projects").create_project(

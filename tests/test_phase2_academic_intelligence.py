@@ -7,12 +7,12 @@ import struct
 import wave
 from pathlib import Path
 
-from upsc_studio.academic.mains_analyzer import MainsAnswerAnalyzer
-from upsc_studio.academic.pyq_engine import PYQEngine
-from upsc_studio.academic.specialists import SpecialistProfileEngine
-from upsc_studio.audio.section_voice import SectionVoiceManager
-from upsc_studio.db.database import init_db
-from upsc_studio.qa.benchmark_auditor import BenchmarkAuditor
+from aevora_studio.academic.mains_analyzer import MainsAnswerAnalyzer
+from aevora_studio.academic.pyq_engine import PYQEngine
+from aevora_studio.academic.specialists import SpecialistProfileEngine
+from aevora_studio.audio.section_voice import SectionVoiceManager
+from aevora_studio.db.database import init_db
+from aevora_studio.qa.benchmark_auditor import BenchmarkAuditor
 
 
 def _write_wav(path: Path, dur: float = 1.5) -> None:

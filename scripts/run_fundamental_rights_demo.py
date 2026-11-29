@@ -8,13 +8,13 @@ from pathlib import Path
 
 import psutil
 
-from upsc_studio.core.hardware import detect_hardware
-from upsc_studio.core.paths import DEFAULT_DB_PATH, DEFAULT_PROJECTS_DIR
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.pipeline.orchestrator import ChapterPipeline
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.research.verifier import EvidenceEngine
+from aevora_studio.core.hardware import detect_hardware
+from aevora_studio.core.paths import DEFAULT_DB_PATH, DEFAULT_PROJECTS_DIR
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.pipeline.orchestrator import ChapterPipeline
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.research.verifier import EvidenceEngine
 
 
 def main() -> None:

@@ -6,11 +6,11 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate
-from upsc_studio.graphics.geojson_renderer import GeoJSONMapRenderer
-from upsc_studio.graphics.rights import AssetRightsLedger
-from upsc_studio.projects.manager import ProjectManager
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate
+from aevora_studio.graphics.geojson_renderer import GeoJSONMapRenderer
+from aevora_studio.graphics.rights import AssetRightsLedger
+from aevora_studio.projects.manager import ProjectManager
 
 
 def _feature_collection() -> dict:

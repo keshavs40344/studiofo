@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.research.discovery import ResearchDiscovery
-from upsc_studio.research.verifier import EvidenceEngine
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.research.discovery import ResearchDiscovery
+from aevora_studio.research.verifier import EvidenceEngine
 
 
 class FakeResponse:

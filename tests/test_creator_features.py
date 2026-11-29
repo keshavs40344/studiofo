@@ -10,10 +10,10 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from upsc_studio.graphics.lower_thirds import DocumentaryLowerThirds
-from upsc_studio.teaching.quiz_exporter import InteractiveRevisionExporter
-from upsc_studio.video.audio_mix import AudioMixEngine
-from upsc_studio.web.app import create_app
+from aevora_studio.graphics.lower_thirds import DocumentaryLowerThirds
+from aevora_studio.teaching.quiz_exporter import InteractiveRevisionExporter
+from aevora_studio.video.audio_mix import AudioMixEngine
+from aevora_studio.web.app import create_app
 
 
 def _write_sine_wav(path: Path, freq_hz: float = 440.0, duration_sec: float = 1.0, rate: int = 16000) -> None:

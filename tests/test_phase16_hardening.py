@@ -5,16 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 import pytest
 
-from upsc_studio.agents.contracts import AGENT_REGISTRY, AgentStatus
-from upsc_studio.agents.supervisor import ExecutiveProducer
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.publishing.youtube_publisher import YouTubePublisher
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.teaching.duration_planner import DurationPlanner
-from upsc_studio.teaching.engine import TeachingEngine
-from upsc_studio.tts.adapter import PiperTTSEngine
+from aevora_studio.agents.contracts import AGENT_REGISTRY, AgentStatus
+from aevora_studio.agents.supervisor import ExecutiveProducer
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.publishing.youtube_publisher import YouTubePublisher
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.teaching.duration_planner import DurationPlanner
+from aevora_studio.teaching.engine import TeachingEngine
+from aevora_studio.tts.adapter import PiperTTSEngine
 
 
 def test_duration_planner_under_duration(tmp_path: Path) -> None:

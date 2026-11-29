@@ -1,4 +1,4 @@
-from upsc_studio.agents.workers import (
+from aevora_studio.agents.workers import (
     build_quality_review_tasks, coverage_audit, evidence_completeness_audit, release_gate,
     rights_asset_audit, topic_profile,
 )
@@ -43,8 +43,8 @@ def test_release_gate_never_authorizes_public_upload():
 
 def test_quality_workflow_reaches_release_ready_only_after_all_audits_and_approval():
     import sqlite3
-    from upsc_studio.agents.runtime import AgentTaskStore, DependencyScheduler
-    from upsc_studio.agents.workers import default_worker_handlers
+    from aevora_studio.agents.runtime import AgentTaskStore, DependencyScheduler
+    from aevora_studio.agents.workers import default_worker_handlers
 
     conn = sqlite3.connect(":memory:")
     scheduler = DependencyScheduler(AgentTaskStore(conn), default_worker_handlers())
@@ -64,8 +64,8 @@ def test_quality_workflow_reaches_release_ready_only_after_all_audits_and_approv
 
 def test_quality_workflow_cannot_release_without_human_approval():
     import sqlite3
-    from upsc_studio.agents.runtime import AgentTaskStore, DependencyScheduler
-    from upsc_studio.agents.workers import default_worker_handlers
+    from aevora_studio.agents.runtime import AgentTaskStore, DependencyScheduler
+    from aevora_studio.agents.workers import default_worker_handlers
 
     conn = sqlite3.connect(":memory:")
     scheduler = DependencyScheduler(AgentTaskStore(conn), default_worker_handlers())

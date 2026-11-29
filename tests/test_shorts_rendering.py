@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from upsc_studio.db.schemas import SceneSpec
-from upsc_studio.video import shorts as shorts_module
-from upsc_studio.video.shorts import ShortsRenderer
+from aevora_studio.db.schemas import SceneSpec
+from aevora_studio.video import shorts as shorts_module
+from aevora_studio.video.shorts import ShortsRenderer
 
 
 def _scene(scene_id: str, duration: float, claims: list[str]) -> SceneSpec:

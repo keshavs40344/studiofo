@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from upsc_studio.graphics.blender_reconstruction import BlenderReconstructionEngine
+from aevora_studio.graphics.blender_reconstruction import BlenderReconstructionEngine
 
 
 def _spec() -> dict:

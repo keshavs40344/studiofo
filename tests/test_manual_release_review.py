@@ -7,12 +7,12 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, SceneSpec
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.completeness_audit import CompletenessAuditor
-from upsc_studio.qa.ten_gates import TenGateAuditor
-from upsc_studio.web.app import create_app
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, SceneSpec
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.completeness_audit import CompletenessAuditor
+from aevora_studio.qa.ten_gates import TenGateAuditor
+from aevora_studio.web.app import create_app
 
 
 def _make_reviewable_project(tmp_path: Path):

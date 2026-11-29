@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from upsc_studio.audio.processor import VoiceAudioProcessor
-from upsc_studio.core.policy import (
+from aevora_studio.audio.processor import VoiceAudioProcessor
+from aevora_studio.core.policy import (
     DEFAULT_POLICY,
     PaidActionBlockedError,
     require_cloud_upload_approval,
     require_paid_approval,
 )
-from upsc_studio.pipeline.job_manifest import JobManifestManager
+from aevora_studio.pipeline.job_manifest import JobManifestManager
 
 
 def test_budget_and_cloud_policy_blocks_unapproved_paid_actions() -> None:

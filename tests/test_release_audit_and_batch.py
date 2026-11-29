@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from upsc_studio.automation.batch_runner import BatchJobItem, BatchProductionOrchestrator
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, ProjectStatus, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.release_audit import ReleaseAuditGenerator
-from upsc_studio.research.verifier import EvidenceEngine
+from aevora_studio.automation.batch_runner import BatchJobItem, BatchProductionOrchestrator
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, ProjectStatus, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.release_audit import ReleaseAuditGenerator
+from aevora_studio.research.verifier import EvidenceEngine
 
 
 def test_release_audit_generator_separates_gates_and_tracks_artifacts(tmp_path: Path) -> None:

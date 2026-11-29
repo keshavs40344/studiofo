@@ -5,25 +5,25 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from upsc_studio.academic.specialists import SpecialistProfileEngine
-from upsc_studio.core.hardware import detect_hardware, find_ffmpeg
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.graphics.publishing import PublishingPackageBuilder
-from upsc_studio.graphics.rights import AssetRightsLedger
-from upsc_studio.graphics.visual_systems import ExtendedVisualSystems
-from upsc_studio.integrations.manim_worker import AnimationEngine
-from upsc_studio.integrations.qgis_map import MapVisualEngine
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.auditor import QAAuditor
-from upsc_studio.qa.ten_gates import TenGateAuditor
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.storyboard.director import StoryboardDirector
-from upsc_studio.syllabus.engine import SyllabusEngine
-from upsc_studio.teaching.duration_planner import DurationPlanner
-from upsc_studio.teaching.engine import TeachingEngine
-from upsc_studio.tts.adapter import PiperTTSEngine
-from upsc_studio.video.renderer import VideoRenderer
+from aevora_studio.academic.specialists import SpecialistProfileEngine
+from aevora_studio.core.hardware import detect_hardware, find_ffmpeg
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.graphics.publishing import PublishingPackageBuilder
+from aevora_studio.graphics.rights import AssetRightsLedger
+from aevora_studio.graphics.visual_systems import ExtendedVisualSystems
+from aevora_studio.integrations.manim_worker import AnimationEngine
+from aevora_studio.integrations.qgis_map import MapVisualEngine
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.auditor import QAAuditor
+from aevora_studio.qa.ten_gates import TenGateAuditor
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.storyboard.director import StoryboardDirector
+from aevora_studio.syllabus.engine import SyllabusEngine
+from aevora_studio.teaching.duration_planner import DurationPlanner
+from aevora_studio.teaching.engine import TeachingEngine
+from aevora_studio.tts.adapter import PiperTTSEngine
+from aevora_studio.video.renderer import VideoRenderer
 
 
 def test_fundamental_rights_8min_documentary_production(tmp_path: Path) -> None:
@@ -185,7 +185,7 @@ def test_fundamental_rights_8min_documentary_production(tmp_path: Path) -> None:
     scenes[3].primary_asset = str(split_path)
 
     # Generate supporting graphics for remaining scenes
-    from upsc_studio.graphics.generator import GraphicsGenerator
+    from aevora_studio.graphics.generator import GraphicsGenerator
     gfx = GraphicsGenerator(proj_dir, rights)
     for s in scenes:
         if not s.primary_asset or not Path(s.primary_asset).exists():

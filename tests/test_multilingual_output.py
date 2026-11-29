@@ -6,10 +6,10 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from upsc_studio.db.schemas import SceneSpec
-from upsc_studio.tts.adapter import PiperTTSEngine
-import upsc_studio.web.app as web_module
-from upsc_studio.web.app import create_app
+from aevora_studio.db.schemas import SceneSpec
+from aevora_studio.tts.adapter import PiperTTSEngine
+import aevora_studio.web.app as web_module
+from aevora_studio.web.app import create_app
 
 
 class FakeTranslateSession:
@@ -36,7 +36,7 @@ class FakeTranslateSession:
 
 
 def test_translation_checks_capabilities_once_and_preserves_segment_order(tmp_path: Path) -> None:
-    from upsc_studio.i18n.translation import TranslationService
+    from aevora_studio.i18n.translation import TranslationService
 
     session = FakeTranslateSession()
     service = TranslationService(session=session)

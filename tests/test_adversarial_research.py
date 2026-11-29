@@ -17,13 +17,13 @@ from __future__ import annotations
 from pathlib import Path
 import pytest
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.research.contradictions import ContradictionDetector
-from upsc_studio.research.extractor import DocumentExtractor
-from upsc_studio.research.security import ResearchSecurityError, ResearchSecurityGuard
-from upsc_studio.research.verifier import EvidenceEngine
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.research.contradictions import ContradictionDetector
+from aevora_studio.research.extractor import DocumentExtractor
+from aevora_studio.research.security import ResearchSecurityError, ResearchSecurityGuard
+from aevora_studio.research.verifier import EvidenceEngine
 
 
 def test_missing_page_reference_rejection(tmp_path: Path) -> None:

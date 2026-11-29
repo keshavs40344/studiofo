@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from upsc_studio.agents.runtime import AgentTaskStore, TaskSpec
-from upsc_studio.db.database import init_db
-from upsc_studio.web.app import create_app
+from aevora_studio.agents.runtime import AgentTaskStore, TaskSpec
+from aevora_studio.db.database import init_db
+from aevora_studio.web.app import create_app
 
 
 def test_project_detail_exposes_latest_persisted_pipeline_stage(tmp_path) -> None:

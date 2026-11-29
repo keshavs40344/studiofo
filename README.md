@@ -1,10 +1,10 @@
-# UPSC Studio
+# Aevora Studio
 
 Local-first autonomous UPSC General Studies research, teaching, and video production system.
 
 ## What it does
 
-UPSC Studio automates the full educational documentary production workflow:
+Aevora Studio automates the full educational documentary production workflow:
 
 1. **Document ingestion** — PDF, DOCX, PPTX, XLSX, TXT, Markdown with SHA-256 provenance and duplicate detection.
 2. **Syllabus intelligence** — Versioned official UPSC syllabus mapping (Prelims GS-I, CSAT Paper-II, Mains GS-I–IV, Essay, Optional) with explanatory-depth coverage matrix.
@@ -57,7 +57,7 @@ python -m venv .venv
 pip install -e ".[docs,dev]"
 
 # Run the development server
-python -m upsc_studio
+python -m aevora_studio
 # → http://127.0.0.1:8000
 ```
 
@@ -72,8 +72,8 @@ python -m pytest -v
 ## Project structure
 
 ```
-upsc_studio/
-├── src/upsc_studio/        # Main source package
+aevora_studio/
+├── src/aevora_studio/        # Main source package
 │   ├── core/               # Hardware audit, paths, logging, policy
 │   ├── db/                 # SQLite database, Pydantic schemas
 │   ├── projects/           # Project lifecycle management

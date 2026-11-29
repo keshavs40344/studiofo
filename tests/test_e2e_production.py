@@ -10,13 +10,13 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.pipeline.orchestrator import ChapterPipeline
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.auditor import QAAuditor
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.web.app import create_app
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.pipeline.orchestrator import ChapterPipeline
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.auditor import QAAuditor
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.web.app import create_app
 
 
 def _write_test_wav(path: Path, duration_sec: float = 4.0, freq_hz: float = 220.0) -> None:
@@ -121,7 +121,7 @@ def test_fastapi_dashboard_and_api(tmp_path: Path) -> None:
 
     r_home = client.get("/")
     assert r_home.status_code == 200
-    assert "UPSC Studio" in r_home.text
+    assert "Aevora Studio" in r_home.text
 
     r_hw = client.get("/api/hardware")
     assert r_hw.status_code == 200

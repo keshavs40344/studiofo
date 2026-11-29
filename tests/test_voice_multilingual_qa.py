@@ -19,19 +19,19 @@ import wave
 from pathlib import Path
 import pytest
 
-from upsc_studio.audio.quality import AudioQualityInspector
-from upsc_studio.audio.subtitles import SubtitleCue, SubtitleEngine
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, SceneSpec
-from upsc_studio.i18n.translation import TranslationService, TranslationUnavailable
-from upsc_studio.languages.lifecycle import (
+from aevora_studio.audio.quality import AudioQualityInspector
+from aevora_studio.audio.subtitles import SubtitleCue, SubtitleEngine
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, SceneSpec
+from aevora_studio.i18n.translation import TranslationService, TranslationUnavailable
+from aevora_studio.languages.lifecycle import (
     LanguageStage,
     MultilingualLifecycleManager,
     SUPPORTED_CATALOGUE,
 )
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.tts.adapter import PiperTTSEngine
-from upsc_studio.tts.pronunciation_lexicon import AdvancedPronunciationLexicon
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.tts.adapter import PiperTTSEngine
+from aevora_studio.tts.pronunciation_lexicon import AdvancedPronunciationLexicon
 
 
 def _create_wav(

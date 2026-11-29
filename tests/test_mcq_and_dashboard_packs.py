@@ -7,13 +7,13 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.teaching.engine import TeachingEngine
-from upsc_studio.teaching.mcq_generator import PracticeMCQGenerator
-from upsc_studio.web.app import create_app
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.teaching.engine import TeachingEngine
+from aevora_studio.teaching.mcq_generator import PracticeMCQGenerator
+from aevora_studio.web.app import create_app
 
 
 def test_practice_mcq_generator_uses_only_verified_claims() -> None:

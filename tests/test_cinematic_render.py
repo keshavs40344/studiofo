@@ -4,11 +4,11 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, RightsStatus
-from upsc_studio.graphics.rights import AssetRightsLedger
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.video.renderer import (
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, RightsStatus
+from aevora_studio.graphics.rights import AssetRightsLedger
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.video.renderer import (
     SUPPORTED_CAMERA_MOTIONS,
     VideoRenderer,
     build_cinematic_filter,

@@ -7,14 +7,14 @@ import os
 import time
 from pathlib import Path
 
-from upsc_studio.core.paths import PROJECT_ROOT
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.pipeline.monitoring import RuntimeMonitor
-from upsc_studio.pipeline.staged import StagedChapterPipeline
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.release_audit import ReleaseAuditGenerator
-from upsc_studio.research.verifier import EvidenceEngine
+from aevora_studio.core.paths import PROJECT_ROOT
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.pipeline.monitoring import RuntimeMonitor
+from aevora_studio.pipeline.staged import StagedChapterPipeline
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.release_audit import ReleaseAuditGenerator
+from aevora_studio.research.verifier import EvidenceEngine
 
 
 def main() -> None:

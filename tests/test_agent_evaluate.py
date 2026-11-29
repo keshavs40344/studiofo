@@ -1,4 +1,4 @@
-from upsc_studio.agents.evaluate import run_evaluations
+from aevora_studio.agents.evaluate import run_evaluations
 
 
 def test_committed_agent_evaluation_suite_has_no_regressions():

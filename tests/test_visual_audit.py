@@ -5,9 +5,9 @@ from pathlib import Path
 
 from PIL import Image
 
-from upsc_studio.db.schemas import RightsStatus, SceneSpec
-from upsc_studio.graphics.documentary_animations import DocumentaryAnimationSuite
-from upsc_studio.qa.visual_audit import audit_documentary_scenes
+from aevora_studio.db.schemas import RightsStatus, SceneSpec
+from aevora_studio.graphics.documentary_animations import DocumentaryAnimationSuite
+from aevora_studio.qa.visual_audit import audit_documentary_scenes
 
 
 def _scene(asset: Path, **metadata) -> SceneSpec:

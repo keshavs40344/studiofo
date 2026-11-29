@@ -23,8 +23,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from upsc_studio.agents.runtime import AgentTaskStore, DependencyScheduler, TaskSpec
-from upsc_studio.core.errors import (
+from aevora_studio.agents.runtime import AgentTaskStore, DependencyScheduler, TaskSpec
+from aevora_studio.core.errors import (
     ErrorCategory,
     classify_error,
     AcademicQualityError,
@@ -32,14 +32,14 @@ from upsc_studio.core.errors import (
     ResearchValidationError,
     RightsFailureError,
 )
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, ProjectStatus, SceneSpec
-from upsc_studio.pipeline.monitoring import RuntimeMonitor
-from upsc_studio.pipeline.recovery import RecoveryCoordinator
-from upsc_studio.pipeline.staged import StagedChapterPipeline
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.ten_gates import TenGateAuditor
-from upsc_studio.web.app import create_app
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, ProjectStatus, SceneSpec
+from aevora_studio.pipeline.monitoring import RuntimeMonitor
+from aevora_studio.pipeline.recovery import RecoveryCoordinator
+from aevora_studio.pipeline.staged import StagedChapterPipeline
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.ten_gates import TenGateAuditor
+from aevora_studio.web.app import create_app
 
 
 def test_error_classification_taxonomy() -> None:
@@ -217,7 +217,7 @@ def test_simulated_missing_audio(tmp_path: Path) -> None:
 
 def test_simulated_missing_dependency_ffmpeg(tmp_path: Path, monkeypatch) -> None:
     """Scenario 5: Missing FFmpeg fails closed with MISSING_DEPENDENCY."""
-    from upsc_studio.video import renderer
+    from aevora_studio.video import renderer
 
     monkeypatch.setattr(renderer, "find_ffmpeg", lambda: None)
     conn = init_db(tmp_path / "ffmpeg.db")
@@ -238,7 +238,7 @@ def test_simulated_missing_dependency_ffmpeg(tmp_path: Path, monkeypatch) -> Non
 
 def test_simulated_disk_space_exhaustion(tmp_path: Path, monkeypatch) -> None:
     """Scenario 6: Low disk space (<1GB) blocks rendering cleanly."""
-    from upsc_studio.video import renderer
+    from aevora_studio.video import renderer
 
     monkeypatch.setattr(renderer, "check_disk_space_ok", lambda path, min_free_gb=1.0: (False, 0.45))
     conn = init_db(tmp_path / "disk.db")

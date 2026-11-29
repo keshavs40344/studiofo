@@ -3,14 +3,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from upsc_studio.db.database import init_db
-from upsc_studio.db.schemas import ProjectCreate, VerificationStatus
-from upsc_studio.projects.manager import ProjectManager
-from upsc_studio.qa.auditor import QAAuditor
-from upsc_studio.qa.ten_gates import TenGateAuditor
-from upsc_studio.research.verifier import EvidenceEngine
-from upsc_studio.syllabus.engine import SyllabusEngine
-from upsc_studio.teaching.engine import TeachingEngine
+from aevora_studio.db.database import init_db
+from aevora_studio.db.schemas import ProjectCreate, VerificationStatus
+from aevora_studio.projects.manager import ProjectManager
+from aevora_studio.qa.auditor import QAAuditor
+from aevora_studio.qa.ten_gates import TenGateAuditor
+from aevora_studio.research.verifier import EvidenceEngine
+from aevora_studio.syllabus.engine import SyllabusEngine
+from aevora_studio.teaching.engine import TeachingEngine
 
 
 def test_teaching_script_does_not_turn_unverified_notes_into_facts(tmp_path: Path) -> None:
