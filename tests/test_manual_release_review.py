@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from upsc_studio.db.database import init_db
 from upsc_studio.db.schemas import ProjectCreate, SceneSpec
@@ -28,9 +29,9 @@ def _make_reviewable_project(tmp_path: Path):
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
-    asset = root / "graphics" / "scene.txt"
+    asset = root / "graphics" / "scene.png"
     asset.parent.mkdir(parents=True, exist_ok=True)
-    asset.write_text("visual placeholder", encoding="utf-8")
+    Image.new("RGB", (640, 360), (24, 36, 58)).save(asset, format="PNG")
     video = root / "render" / "final" / "final_video.mp4"
     video.parent.mkdir(parents=True, exist_ok=True)
     video.write_bytes(b"fake test video")
