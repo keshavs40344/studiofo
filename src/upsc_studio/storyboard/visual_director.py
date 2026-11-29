@@ -120,7 +120,7 @@ class VisualDirectionEngine:
 
         # Evidence-led still-image B-roll for artefacts, excavations, monuments and archival topics.
         if re.search(
-            r"\\b(?:archaeolog(?:y|ical)|excavation|artefact|artifact|pottery|terracotta|seal impression|bronze statue|beads|burial|grave goods|inscription|indus script|great bath|dockyard|citadel|ruins|mohenjo.?daro|harappa|dholavira|lothal|sinauli)\\b",
+            r"\\b(?:archaeolog(?:y|ical)|excavation|artefact|artifact|pottery|terracotta|indus seal|seal impression|bronze statue|beads|burial|grave goods|inscription|indus script|great bath|dockyard|citadel|ruins|mohenjo.?daro|harapp\\w*|dholavira|lothal|sinauli)\\b",
             text,
         ):
             return VisualDirectionDecision(
@@ -132,7 +132,7 @@ class VisualDirectionEngine:
                 layout=layout,
             )
         if re.search(
-            r"\\b(?:world war|wwi|wwii|first world war|second world war|battlefield|trench warfare|space race|satellite|spacecraft|telescope|observatory|rocket launch|industrial revolution|archival photograph)\\b",
+            r"\\b(?:world war|wwi|wwii|first world war|second world war|battlefield|trench warfare|battle|26.?11|mumbai attacks|intelligence warning|space race|satellite|spacecraft|telescope|observatory|rocket launch|exoplanet|galaxy|astronomy|fermi paradox|astrobiology|industrial revolution|archival photograph)\\b",
             text,
         ):
             return VisualDirectionDecision(
