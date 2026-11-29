@@ -9,7 +9,24 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_PROJECTS_DIR = PROJECT_ROOT / "projects"
-DEFAULT_DB_PATH = DEFAULT_DATA_DIR / "aevora_studio.db"
+VACTIOR_DB_PATH = DEFAULT_DATA_DIR / "vactior_studio.db"
+LEGACY_DB_PATHS = (
+    DEFAULT_DATA_DIR / "aevora_studio.db",
+    DEFAULT_DATA_DIR / "upsc_studio.db",
+)
+
+
+def _select_default_db_path() -> Path:
+    """Prefer the Vactior database, but reuse an existing legacy database in place."""
+    if VACTIOR_DB_PATH.exists():
+        return VACTIOR_DB_PATH
+    for legacy_path in LEGACY_DB_PATHS:
+        if legacy_path.exists():
+            return legacy_path
+    return VACTIOR_DB_PATH
+
+
+DEFAULT_DB_PATH = _select_default_db_path()
 
 
 def sanitize_slug(name: str, max_len: int = 60) -> str:

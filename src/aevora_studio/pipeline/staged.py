@@ -422,7 +422,11 @@ class StagedChapterPipeline:
             "registered_count": 0,
             "fact_checking": "NOT_PERFORMED",
         }
-        if os.getenv("UPSC_STUDIO_AUTO_RESEARCH", "1").strip().lower() not in {"0", "false", "no"}:
+        research_toggle = os.getenv(
+            "VACTIOR_AUTO_RESEARCH",
+            os.getenv("UPSC_STUDIO_AUTO_RESEARCH", "1"),
+        )
+        if research_toggle.strip().lower() not in {"0", "false", "no"}:
             category_query = {
                 "upsc": "UPSC India constitutional law official report research",
                 "general_knowledge": "India general knowledge authoritative reference",
@@ -523,7 +527,10 @@ class StagedChapterPipeline:
         doc_anim = DocumentaryAnimationSuite(project_dir, rights)
         geojson_maps = GeoJSONMapRenderer(project_dir, rights)
         reconstruction_engine = BlenderReconstructionEngine(project_dir, rights)
-        media_flag = os.getenv("UPSC_STUDIO_MEDIA_RESEARCH_ENABLED")
+        media_flag = os.getenv(
+            "VACTIOR_MEDIA_RESEARCH_ENABLED",
+            os.getenv("UPSC_STUDIO_MEDIA_RESEARCH_ENABLED"),
+        )
         media_research_enabled = (
             media_flag.strip().lower() in {"1", "true", "yes", "on"}
             if media_flag is not None

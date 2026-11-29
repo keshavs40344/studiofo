@@ -48,11 +48,11 @@ def _media_metadata(path: Path, duration: float, width: int, height: int, fps: i
                     capture_output=True, text=True, timeout=20, check=False,
                 )
                 text = probe.stderr
-                duration_match = re.search(r"Duration: (\\d+):(\\d+):(\\d+(?:\\.\\d+)?)", text)
+                duration_match = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", text)
                 if duration_match:
                     h, m, sec = duration_match.groups()
                     duration = float(h) * 3600 + float(m) * 60 + float(sec)
-                stream_match = re.search(r"Video: ([^,\\s]+).*?(\\d{3,5})x(\\d{3,5}).*?(\\d+(?:\\.\\d+)?) fps", text)
+                stream_match = re.search(r"Video: ([^,\s]+).*?(\d{3,5})x(\d{3,5}).*?(\d+(?:\.\d+)?) fps", text)
                 if stream_match:
                     codec_name, w, h, source_fps = stream_match.groups()
                     codec = codec_name
