@@ -297,7 +297,34 @@ class StagedChapterPipeline:
 
     def _stage_academic(self, project_id: str, project_dir: Path, paths: dict[str, Path],
                         project: Any) -> dict[str, Any]:
+        from aevora_studio.universal.project_presets import StagePolicyEngine
+
+        policy = StagePolicyEngine.select_stages(
+            project_type=getattr(project, "project_type", "documentary"),
+            narration_type=getattr(project, "narration_type", "own_voice"),
+            content_category=project.content_category,
+        )
         notes = paths["notes"].read_text(encoding="utf-8") if paths["notes"].is_file() else ""
+        if not policy["stages"]["academic"]["enabled"]:
+            chapter_map = {
+                "content_category": project.content_category,
+                "project_type": policy["project_type"],
+                "primary_papers": [],
+                "mapped_items": [],
+                "skipped_reason": policy["stages"]["academic"]["reason"],
+            }
+            report = {
+                "chapter_map": chapter_map,
+                "evidence_summary": {"VERIFIED": 0, "UNSUPPORTED": 0},
+                "research_discovery": {"status": "SKIPPED_FOR_PROJECT_TYPE", "registered_count": 0},
+                "stage_policy": policy,
+            }
+            _write_json(paths["academic"], report)
+            return {
+                "status": "COMPLETED",
+                "artifact": str(paths["academic"]),
+                "skipped_for_project_type": policy["project_type"],
+            }
         if project.content_category == "upsc":
             chapter_map = SyllabusEngine(self.conn).map_chapter(
                 project_id=project_id, project_dir=project_dir,

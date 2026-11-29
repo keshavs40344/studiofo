@@ -94,7 +94,28 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <input id="p-name" placeholder="e.g. Anti-Defection Law GS2" />
         <label>Chapter / Topic Title</label>
         <input id="p-topic" placeholder="e.g. Anti-Defection Law and Tenth Schedule" />
-        <label>Content Category</label>
+        <label>Project Type &amp; Format Preset</label>
+        <select id="p-type">
+          <option value="documentary">Cinematic Documentary (16:9)</option>
+          <option value="science_explainer">Science &amp; Tech Explainer (16:9)</option>
+          <option value="business_ad">Business / Product Ad (16:9)</option>
+          <option value="marketing">Marketing Video (1:1 / 16:9)</option>
+          <option value="short_vertical">YouTube Shorts / Reels (9:16)</option>
+          <option value="interview_podcast">Interview / Podcast (16:9)</option>
+          <option value="music_video">Music Video (16:9)</option>
+          <option value="travel_film">Travel Film (16:9)</option>
+          <option value="training_tutorial">Training &amp; Tutorial (16:9)</option>
+          <option value="upsc_exam_prep">UPSC Exam Prep Profile</option>
+          <option value="custom">Custom Creative Project</option>
+        </select>
+        <label>Aspect Ratio &amp; Resolution</label>
+        <select id="p-aspect">
+          <option value="16:9">16:9 Landscape (1920x1080)</option>
+          <option value="9:16">9:16 Vertical (1080x1920)</option>
+          <option value="1:1">1:1 Square (1080x1080)</option>
+          <option value="custom">Custom Aspect Ratio</option>
+        </select>
+        <label>Content Category (Legacy / Domain)</label>
         <select id="p-category">
           <option value="upsc">UPSC syllabus</option>
           <option value="general_knowledge">General Knowledge</option>
@@ -282,9 +303,16 @@ async function loadProjects() {
 }
 
 async function createProject() {
+  const aspectEl = document.getElementById('p-aspect');
+  const aspect = aspectEl ? aspectEl.value : '16:9';
+  const resMap = {'16:9': '1920x1080', '9:16': '1080x1920', '1:1': '1080x1080', 'custom': '1920x1080'};
+  const pTypeEl = document.getElementById('p-type');
   const payload = {
     name: document.getElementById('p-name').value,
     chapter_title: document.getElementById('p-topic').value,
+    project_type: pTypeEl ? pTypeEl.value : 'documentary',
+    aspect_ratio: aspect,
+    resolution: resMap[aspect] || '1920x1080',
     content_category: document.getElementById('p-category').value,
     exam_cycle: document.getElementById('p-cycle').value,
     cutoff_date: document.getElementById('p-cutoff').value
@@ -718,6 +746,20 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
     @app.get("/api/hardware")
     def hardware_info() -> dict:
         return detect_hardware(resolved_projects).to_dict()
+
+    @app.get("/api/project-presets")
+    def list_project_presets() -> dict:
+        from dataclasses import asdict
+        from aevora_studio.universal.project_presets import (
+            ASPECT_RATIO_PRESETS,
+            READY_MADE_PRESETS,
+            UNIVERSAL_PROJECT_TYPES,
+        )
+        return {
+            "project_types": list(UNIVERSAL_PROJECT_TYPES),
+            "aspect_ratios": ASPECT_RATIO_PRESETS,
+            "presets": {k: asdict(v) for k, v in READY_MADE_PRESETS.items()},
+        }
 
     @app.get("/api/system/preflight")
     def system_preflight() -> dict:
@@ -1676,5 +1718,46 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
             raise HTTPException(status_code=404, detail="Study pack file not found.")
         media = "text/html" if target.suffix == ".html" else ("application/json" if target.suffix == ".json" else "text/plain")
         return FileResponse(target, media_type=media)
+
+    @app.get("/api/editor/status")
+    def editor_status() -> dict:
+        from aevora_studio.editor import FreeCutBridge
+        bridge = FreeCutBridge()
+        return {"status": bridge.inspect_status(), "capabilities": bridge.get_capabilities()}
+
+    @app.post("/api/projects/{project_id}/editor/export")
+    def export_project_to_editor(project_id: str) -> dict:
+        from aevora_studio.editor import EditorHandoffEngine
+        try:
+            proj = mgr.get_project(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        try:
+            return EditorHandoffEngine(conn, Path(proj.root_dir)).export_to_editor(
+                project_id, resolution=getattr(proj, "resolution", "1920x1080")
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.post("/api/projects/{project_id}/editor/import")
+    async def import_project_from_editor(
+        project_id: str,
+        edited_video: UploadFile = File(...),
+    ) -> dict:
+        from aevora_studio.editor import EditorHandoffEngine
+        try:
+            proj = mgr.get_project(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        project_dir = Path(proj.root_dir)
+        tmp_dir = project_dir / "editor_handoff" / "imports"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        suffix = Path(edited_video.filename or "edited.mp4").suffix.lower() or ".mp4"
+        dest = tmp_dir / f"editor_upload_{uuid.uuid4().hex[:8]}{suffix}"
+        dest.write_bytes(await edited_video.read())
+        try:
+            return EditorHandoffEngine(conn, project_dir).import_from_editor(project_id, dest)
+        except (ValueError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return app

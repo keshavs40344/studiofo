@@ -66,7 +66,18 @@ class ProjectCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     chapter_title: str = Field(..., min_length=2, max_length=200)
     content_category: Literal["upsc", "general_knowledge", "current_affairs", "deep_dive"] = "upsc"
-    exam_cycle: str = Field(default="UPSC CSE 2026")
+    project_type: str = Field(default="documentary", max_length=64)
+    video_format: Literal["mp4", "webm", "mov"] = "mp4"
+    aspect_ratio: Literal["16:9", "9:16", "1:1", "custom"] = "16:9"
+    resolution: str = Field(default="1920x1080", max_length=32)
+    target_platform: str = Field(default="youtube", max_length=64)
+    audience: str = Field(default="general", max_length=64)
+    language: str = Field(default="en", max_length=32)
+    visual_style: str = Field(default="cinematic_documentary", max_length=64)
+    narration_type: Literal["own_voice", "ai_tts", "voiceover_plus_music", "silent_captions"] = "own_voice"
+    editing_preset: str = Field(default="balanced_cpu", max_length=64)
+    export_profile: str = Field(default="youtube_1080p", max_length=64)
+    exam_cycle: str = Field(default="General")
     cutoff_date: str = Field(default_factory=lambda: datetime.now().astimezone().date().isoformat())
     target_duration_min: int = Field(default=30, ge=1, le=180)
     tts_enabled: bool = Field(default=False)

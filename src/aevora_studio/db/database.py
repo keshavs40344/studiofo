@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;
@@ -168,6 +168,22 @@ def init_db(db_path: Path) -> sqlite3.Connection:
         conn.execute(
             "ALTER TABLE projects ADD COLUMN content_category TEXT NOT NULL DEFAULT 'upsc'"
         )
+    universal_cols = [
+        ("project_type", "TEXT NOT NULL DEFAULT 'documentary'"),
+        ("video_format", "TEXT NOT NULL DEFAULT 'mp4'"),
+        ("aspect_ratio", "TEXT NOT NULL DEFAULT '16:9'"),
+        ("resolution", "TEXT NOT NULL DEFAULT '1920x1080'"),
+        ("target_platform", "TEXT NOT NULL DEFAULT 'youtube'"),
+        ("audience", "TEXT NOT NULL DEFAULT 'general'"),
+        ("language", "TEXT NOT NULL DEFAULT 'en'"),
+        ("visual_style", "TEXT NOT NULL DEFAULT 'cinematic_documentary'"),
+        ("narration_type", "TEXT NOT NULL DEFAULT 'own_voice'"),
+        ("editing_preset", "TEXT NOT NULL DEFAULT 'balanced_cpu'"),
+        ("export_profile", "TEXT NOT NULL DEFAULT 'youtube_1080p'"),
+    ]
+    for col_name, col_def in universal_cols:
+        if col_name not in project_columns:
+            conn.execute(f"ALTER TABLE projects ADD COLUMN {col_name} {col_def}")
     conn.execute(
         "INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)",
         ("schema_version", str(SCHEMA_VERSION)),
