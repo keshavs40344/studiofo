@@ -10,6 +10,7 @@ import hashlib
 import html
 import json
 import re
+import textwrap
 from pathlib import Path
 from typing import Any
 
@@ -228,13 +229,17 @@ class WikimediaCommonsVisualResearcher:
         canvas = Image.alpha_composite(canvas.convert("RGBA"), overlay)
         draw = ImageDraw.Draw(canvas)
         f_kicker = FontManager.get_font(22, bold=True)
-        f_title = FontManager.get_font(48, bold=True)
+        f_title = FontManager.get_font(44, bold=True)
         f_meta = FontManager.get_font(17, bold=False)
 
         draw.rectangle([0, 0, 1920, 8], fill=ColorPalette.ACCENT_GOLD)
         draw.text((100, 820), "ARCHIVAL VISUAL  |  WIKIMEDIA COMMONS", fill=ColorPalette.ACCENT_GOLD, font=f_kicker)
-        title = scene.section_title.strip()[:110]
-        draw.text((100, 866), title, fill=(248, 250, 252), font=f_title)
+        title = scene.section_title.strip()
+        title_lines = textwrap.wrap(title, width=72) or [title]
+        if len(title_lines) > 2 or any(draw.textlength(line, font=f_title) > 1710 for line in title_lines):
+            raise ValueError("B-roll lower-third title does not fit; shorten the authored scene title.")
+        for line_index, line in enumerate(title_lines):
+            draw.text((100, 860 + line_index * 48), line, fill=(248, 250, 252), font=f_title)
 
         credit = (
             f"Image: {provenance.get('artist') or provenance.get('credit') or 'Creator not listed'}"
