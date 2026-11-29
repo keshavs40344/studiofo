@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 from aevora_studio.core.hardware import find_ffmpeg
+from aevora_studio.integrations.native_media import NativeMediaWorker
 
 
 def get_tool_registry(project_root: Path | None = None) -> list[dict]:
@@ -15,8 +16,18 @@ def get_tool_registry(project_root: Path | None = None) -> list[dict]:
     has_manim = bool(manim_venv and manim_venv.exists()) or bool(shutil.which("manim"))
     has_qgis = bool(shutil.which("qgis_process") or shutil.which("qgis"))
     has_scenedetect = bool(shutil.which("scenedetect"))
+    native_worker = NativeMediaWorker()
 
     return [
+        {
+            "name": "Vactior C++20 media worker",
+            "repo": None,
+            "license": "Vactior Studio source; C++20 standard library; FFmpeg retains its own licence",
+            "installed": native_worker.available,
+            "path": str(native_worker.executable) if native_worker.executable else None,
+            "mode": "OPTIONAL_NATIVE_MEDIA_VALIDATE_AND_PROXY",
+            "notes": "Uses CreateProcess/exec argument arrays; the existing Python FFmpeg proxy path remains the fallback.",
+        },
         {
             "name": "FFmpeg",
             "repo": "https://github.com/FFmpeg/FFmpeg",

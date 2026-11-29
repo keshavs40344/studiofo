@@ -1,4 +1,4 @@
-name: UPSC Studio CI
+name: Vactior Studio CI
 
 on:
   push:
@@ -39,11 +39,21 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[docs,dev,charts]"
 
+      - name: Build and smoke-test C++20 media worker
+        shell: pwsh
+        run: |
+          cmake -S native -B build/native -A x64
+          cmake --build build/native --config Release
+          $worker = (Resolve-Path .\build\native\Release\vactior-media-worker.exe).Path
+          "VACTIOR_MEDIA_WORKER=$worker" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & $worker --version
+
       - name: Validate JSON configuration
         run: python -c "import json,pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('config').rglob('*.json')]"
 
       - name: Verify production module imports
         run: |
+          python -c "import vactior_studio"
           python -c "from upsc_studio.projects.manager import ProjectManager"
           python -c "from upsc_studio.pipeline.orchestrator import ChapterPipeline"
           python -c "from upsc_studio.agents.runtime import AgentTaskStore, DependencyScheduler"

@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from aevora_studio.core.hardware import find_ffmpeg
+from aevora_studio.integrations.native_media import NativeMediaWorker
 
 
 class ProxyMediaGenerator:
@@ -26,6 +27,13 @@ class ProxyMediaGenerator:
             raise FileNotFoundError(f"Source video not found: {src}")
 
         out_proxy = self.proxy_dir / f"{src.stem}_proxy_{width}x{height}.mp4"
+        native = NativeMediaWorker()
+        if native.available:
+            result = native.create_proxy(src, out_proxy, width=width, height=height, ffmpeg_path=ffmpeg)
+            if result.get("status") != "PROXY_CREATED":
+                raise RuntimeError(f"Native proxy generation failed: {result}")
+            return out_proxy
+
         subprocess.run(
             [
                 ffmpeg,
