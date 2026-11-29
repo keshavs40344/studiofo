@@ -478,7 +478,10 @@ class StagedChapterPipeline:
         sections = teaching["teaching_summary"]["sections"]
         specialist_key = teaching["specialist_key"]
         specialist_profile = teaching["specialist_profile"]
-        scenes = StoryboardDirector(project_dir).build_storyboard(project.chapter_title, sections)
+        total_words = sum(len(str(s.get("narration", "")).split()) for s in sections)
+        scenes = StoryboardDirector(project_dir).build_storyboard(
+            project.chapter_title, sections, expand_beats=total_words > 250
+        )
         rights = AssetRightsLedger(self.conn, project_dir)
         graphics = GraphicsGenerator(project_dir, rights)
         animations = AnimationEngine(project_dir, rights)
@@ -942,6 +945,11 @@ class StagedChapterPipeline:
             subtitles_srt=subtitles, preset=hardware.recommended_preset,
             fps=hardware.recommended_fps, resolution=hardware.recommended_resolution,
         )
+        from upsc_studio.graphics.lower_thirds import DocumentaryLowerThirds
+        chapters_txt = DocumentaryLowerThirds(project_dir).export_youtube_chapters(
+            manifest.get("timeline", [])
+        )
+        manifest["youtube_chapters_txt"] = str(chapters_txt)
         project = self.project_mgr.get_project(project_id)
         shorts_candidates = ShortsRenderer.build_candidates(scenes, project.chapter_title)
         shorts_manifest = ShortsRenderer(project_dir).render(

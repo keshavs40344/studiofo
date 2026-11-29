@@ -1494,4 +1494,76 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
         recovery = RecoveryCoordinator(conn, resolved_projects)
         return recovery.check_database_integrity()
 
+    @app.get("/api/knowledge-packs")
+    def list_knowledge_packs() -> list[dict]:
+        from upsc_studio.core.paths import PROJECT_ROOT
+        packs_dir = PROJECT_ROOT / "data" / "knowledge_packs"
+        if not packs_dir.is_dir():
+            return []
+        items = []
+        for p in sorted(packs_dir.glob("*.json")):
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                items.append({
+                    "pack_id": p.stem,
+                    "chapter_title": data.get("chapter_title", p.stem),
+                    "content_category": data.get("content_category", "upsc"),
+                    "sources_count": len(data.get("sources", [])),
+                    "claims_count": len(data.get("claims", [])),
+                })
+            except (OSError, json.JSONDecodeError):
+                continue
+        return items
+
+    @app.post("/api/projects/{project_id}/load-knowledge-pack")
+    def load_knowledge_pack(project_id: str, pack_id: str) -> dict:
+        from upsc_studio.core.paths import PROJECT_ROOT
+        try:
+            proj = mgr.get_project(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", pack_id):
+            raise HTTPException(status_code=400, detail="Invalid knowledge pack identifier.")
+        pack_path = PROJECT_ROOT / "data" / "knowledge_packs" / f"{pack_id}.json"
+        if not pack_path.is_file():
+            raise HTTPException(status_code=404, detail=f"Knowledge pack not found: {pack_id}")
+        data = json.loads(pack_path.read_text(encoding="utf-8"))
+        ev = EvidenceEngine(conn, Path(proj.root_dir))
+        source_map: dict[str, str] = {}
+        for src in data.get("sources", []):
+            source_map[src["key"]] = ev.add_source(
+                project_id=project_id,
+                title=src["title"],
+                publisher=src["publisher"],
+                source_tier=src["source_tier"],
+                url=src["url"],
+                pub_date=src.get("pub_date"),
+            )
+        claims_added = 0
+        for clm in data.get("claims", []):
+            ev.add_claim(
+                project_id=project_id,
+                statement=clm["statement"],
+                chapter_section=clm["section"],
+                status=VerificationStatus.VERIFIED,
+                source_id=source_map.get(clm["source_key"]),
+                page_or_section=clm.get("page_or_section"),
+            )
+            claims_added += 1
+        return {"project_id": project_id, "pack_id": pack_id, "sources_added": len(source_map), "claims_added": claims_added}
+
+    @app.get("/api/projects/{project_id}/study-pack")
+    def get_study_pack(project_id: str) -> dict:
+        try:
+            proj = mgr.get_project(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        t_dir = Path(proj.root_dir) / "teaching"
+        files = {}
+        if t_dir.is_dir():
+            for f in sorted(t_dir.iterdir()):
+                if f.is_file():
+                    files[f.name] = str(f)
+        return {"project_id": project_id, "teaching_dir": str(t_dir), "files": files}
+
     return app

@@ -45,14 +45,16 @@ class StoryboardDirector:
                 })
         return beats
 
-    def build_storyboard(self, chapter_title: str, sections: list[dict]) -> list[SceneSpec]:
+    def build_storyboard(
+        self, chapter_title: str, sections: list[dict], expand_beats: bool = False
+    ) -> list[SceneSpec]:
         """Generate scene specs, graphics specs, and transition plan from script sections."""
         scenes: list[SceneSpec] = []
         graphics_specs: list[dict] = []
         transitions: list[dict] = []
         visual_plan: list[dict] = []
         director_engine = VisualDirectionEngine()
-        beats = self._expand_sections_to_beats(sections)
+        beats = self._expand_sections_to_beats(sections) if expand_beats else sections
 
         for idx, sec in enumerate(beats, start=1):
             scene_id = f"SCN_{idx:02d}"

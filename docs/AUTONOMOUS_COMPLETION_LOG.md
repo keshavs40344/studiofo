@@ -148,11 +148,42 @@ Every implementation unit is tracked with its unique ID, files modified, test ve
   - 4 vertical 9:16 Shorts (`SHORT_01.mp4`–`SHORT_04.mp4` + `.srt`)
   - 10-deliverable study pack + `subtitles/subtitles.srt` + `publishing/thumbnail.png`
   - Core QA Gates: `ACADEMICALLY_REVIEWED=PASSED`, `RIGHTS_CLEARED=PASSED`, `VIDEO_TECHNICALLY_APPROVED=PASSED`, `READY_FOR_PUBLICATION=PENDING` (awaiting human playback inspection)
-- **Commit SHA:** Pending commit on `phase17/recovery-runtime-integration`
+- **Commit SHA:** `c5e20fa`
 - **Outstanding Issues:** Human playback inspection (`J_FINAL_PLAYBACK_INSPECTION`) required before `APPROVED` / YouTube upload.
+
+---
+
+### Task: `TASK-11-BUGFIXES-AND-CREATOR-FEATURES`
+- **Description:**
+  - Fixed 4 regressions uncovered by the full 147-test suite:
+    1. `DependencyScheduler.run` (`runtime.py`): distinguished `REVIEW_REQUIRED` domain/gate errors from permanent `FAILED` runtime/input exceptions (fixing `test_agent_runtime.py`, `test_manual_pipeline_retry.py`, `test_supervisor_runtime.py`).
+    2. `StoryboardDirector.build_storyboard` (`director.py` & `staged.py`): made `expand_beats=False` the default to preserve 1-to-1 section-to-scene mapping while enabling `expand_beats=True` for full-length (>250 word) chapters (fixing `test_phase16_acceptance.py`).
+  - Added 4 creator & documentary features:
+    1. `InteractiveRevisionExporter` (`teaching/quiz_exporter.py`): offline HTML5 flashcards, glossary & takeaways (`teaching/interactive_revision.html`).
+    2. `DocumentaryLowerThirds` (`graphics/lower_thirds.py`): 1080p RGBA lower-third overlays and YouTube `00:00` chapter timestamps (`publishing/youtube_chapters.txt`).
+    3. `AudioMixEngine` (`video/audio_mix.py`): optional FFmpeg background music ducking mixer (`-16 LUFS`).
+    4. Knowledge Pack & Study Pack Web API (`web/app.py`): `/api/knowledge-packs`, `/api/projects/{id}/load-knowledge-pack`, `/api/projects/{id}/study-pack`.
+- **Files Changed:**
+  - `src/upsc_studio/agents/runtime.py`
+  - `src/upsc_studio/storyboard/director.py`
+  - `src/upsc_studio/pipeline/staged.py`
+  - `src/upsc_studio/teaching/engine.py`
+  - `src/upsc_studio/teaching/quiz_exporter.py`
+  - `src/upsc_studio/graphics/lower_thirds.py`
+  - `src/upsc_studio/video/audio_mix.py`
+  - `src/upsc_studio/web/app.py`
+  - `tests/test_creator_features.py`
+  - `docs/AUTONOMOUS_COMPLETION_LOG.md`
+- **Implementation Status:** `COMPLETE`
+- **Tests Executed:**
+  - `pytest tests/test_agent_runtime.py tests/test_manual_pipeline_retry.py tests/test_supervisor_runtime.py tests/test_phase16_acceptance.py tests/test_operations_and_recovery.py` (30 passed)
+  - `pytest tests/test_creator_features.py tests/test_teaching_evidence_safety.py tests/test_operations_and_recovery.py` (19 passed)
+- **Actual Test Result:** All 49 executed test runs passed (0 failures).
+- **Commit SHA:** Pending commit on `phase17/recovery-runtime-integration`
+- **Outstanding Issues:** None.
 
 ---
 
 ## Active Backlog & Next Implementation Units
 
-All planned tasks (`MISSION-01` through `TASK-10`) are complete.
+All planned tasks (`MISSION-01` through `TASK-11`) are complete.

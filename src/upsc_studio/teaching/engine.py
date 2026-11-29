@@ -308,6 +308,20 @@ class TeachingEngine:
             sections=sections,
         )
 
+        # Export offline interactive HTML5 flashcards & glossary deck
+        from upsc_studio.teaching.quiz_exporter import InteractiveRevisionExporter
+        fc_path = Path(study_pack_paths.get("flashcards", self.teaching_dir / "flashcards.json"))
+        gl_path = Path(study_pack_paths.get("glossary", self.teaching_dir / "glossary.json"))
+        fc_data = json.loads(fc_path.read_text(encoding="utf-8")) if fc_path.is_file() else []
+        gl_data = json.loads(gl_path.read_text(encoding="utf-8")) if gl_path.is_file() else []
+        interactive_html = InteractiveRevisionExporter(self.teaching_dir).export(
+            chapter_title=chapter_title,
+            flashcards=fc_data if isinstance(fc_data, list) else fc_data.get("flashcards", []),
+            glossary=gl_data if isinstance(gl_data, list) else gl_data.get("terms", []),
+            key_takeaways=[s["objective"] for s in sections],
+        )
+        study_pack_paths["interactive_revision_html"] = str(interactive_html)
+
         return {
             "content_category": content_category,
             "sections_count": len(sections),

@@ -433,7 +433,7 @@ class DependencyScheduler:
                         progress = True
                         break
                     except Exception as exc:
-                        from upsc_studio.core.errors import classify_error
+                        from upsc_studio.core.errors import ErrorCategory, classify_error
                         elapsed = round(time.perf_counter() - t0, 3)
                         latest = self.store.get(task_id)
                         classified = classify_error(exc)
@@ -451,7 +451,14 @@ class DependencyScheduler:
                                 resource_usage={"duration_sec": elapsed},
                             )
                             continue
-                        target_status = "REVIEW_REQUIRED" if classified.requires_human_review else "FAILED"
+                        review_categories = {
+                            ErrorCategory.TRANSIENT_EXTERNAL,
+                            ErrorCategory.RESEARCH_VALIDATION_FAILURE,
+                            ErrorCategory.ACADEMIC_QUALITY_FAILURE,
+                            ErrorCategory.RIGHTS_FAILURE,
+                            ErrorCategory.AUTHENTICATION_FAILURE,
+                        }
+                        target_status = "REVIEW_REQUIRED" if classified.category in review_categories else "FAILED"
                         self.store.transition(
                             task_id,
                             target_status,
