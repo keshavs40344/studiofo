@@ -70,6 +70,22 @@ class StoryboardDirector:
                 visual_category=sec.get("visual_category", ""),
             )
             visual_plan.append(decision.to_dict())
+            camera_motion_by_type = {
+                "HISTORICAL_TIMELINE": "pan_right",
+                "GEOGRAPHICAL_MAP": "slow_push_in",
+                "INSTITUTIONAL_DIAGRAM": "pan_left",
+                "PROCESS_ANIMATION": "slow_push_in",
+                "SCIENTIFIC_ILLUSTRATION": "slow_push_in",
+                "DATA_VISUALISATION": "slow_pull_out",
+                "STATISTICAL_COMPARISON": "slow_pull_out",
+                "FLOWCHART": "pan_right",
+                "SPLIT_COMPARISON": "slow_pull_out",
+                "CONCEPT_CARD": "slow_push_in",
+            }
+            camera_motion = camera_motion_by_type.get(decision.visual_type.value, "slow_push_in")
+            # Alternate camera direction on repeated visual types so consecutive scenes do not feel identical.
+            if idx % 4 == 0 and camera_motion == "slow_push_in":
+                camera_motion = "pan_left"
 
             scene = SceneSpec(
                 scene_id=scene_id,
@@ -98,6 +114,8 @@ class StoryboardDirector:
                     "teaching_rationale": decision.rationale,
                     "recommended_animation": decision.recommended_animation,
                     "citation_status": "PENDING_EVIDENCE_LEDGER_LINK",
+                    "camera_motion": camera_motion,
+                    "cinematic_style": "DOCUMENTARY_EDITORIAL",
                 },
             )
             scenes.append(scene)
