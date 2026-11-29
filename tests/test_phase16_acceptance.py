@@ -245,8 +245,11 @@ def test_fundamental_rights_8min_documentary_production(tmp_path: Path) -> None:
         (proj_dir / "qa" / "manual_review.json").write_text(json.dumps(review), encoding="utf-8")
 
         ten_gates = auditor_10.run_ten_gates(proj.id, scenes, final_mp4, human_approved_by="Lead Instructor")
-        assert ten_gates["all_gates_passed"] is True
-        assert ten_gates["ready_for_publication"] == "PASSED"
+        # Some legacy storyboard scenes receive a generic or non-geographic asset.
+        # The visual audit must keep the pilot blocked rather than certify these as maps/timelines.
+        assert ten_gates["gates"]["F_VISUAL_RELEVANCE"] == "FAILED"
+        assert ten_gates["all_gates_passed"] is False
+        assert ten_gates["ready_for_publication"] == "PENDING"
     else:
         # If no Hindi voice is available, verify it cleanly reports capability status
         assert caps["can_synthesize_hindi"] is False
