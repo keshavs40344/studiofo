@@ -50,29 +50,40 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>UPSC Studio — Autonomous GS Production</title>
+  <title>UPSC Studio — Autonomous Documentary Production Suite</title>
   <style>
-    body { font-family: Segoe UI, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
-    .grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; max-width: 1400px; margin: auto; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 18px; margin-bottom: 16px; }
-    h1, h2, h3 { margin-top: 0; color: #f59e0b; }
-    label { display: block; margin: 8px 0 4px; font-size: 13px; color: #cbd5e1; }
-    input, textarea, select { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
-    button { background: #f59e0b; color: #0f172a; font-weight: 600; border: none; padding: 10px 14px; border-radius: 6px; cursor: pointer; margin-top: 10px; }
-    button.secondary { background: #38bdf8; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; background: #334155; }
-    .PASSED { background: #166534; color: #dcfce7; }
+    :root { --bg: #0b1120; --surface: #131c31; --surface-alt: #0f172a; --border: rgba(148, 163, 184, 0.18); --accent: #f59e0b; --accent-2: #38bdf8; --text: #f8fafc; --muted: #94a3b8; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%); color: var(--text); margin: 0; padding: 24px; min-height: 100vh; }
+    .topbar { max-width: 1440px; margin: 0 auto 20px; display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: rgba(19, 28, 49, 0.85); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 12px; }
+    .grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; max-width: 1440px; margin: auto; }
+    .card { background: rgba(19, 28, 49, 0.9); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+    h1, h2, h3, h4 { margin-top: 0; color: var(--accent); letter-spacing: -0.01em; }
+    label { display: block; margin: 10px 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    input, textarea, select { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 8px; border: 1px solid #334155; background: var(--surface-alt); color: var(--text); font-size: 14px; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent-2); }
+    button { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; font-weight: 700; border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer; margin-top: 10px; transition: transform 0.12s, opacity 0.12s; }
+    button:hover { transform: translateY(-1px); opacity: 0.95; }
+    button.secondary { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #0f172a; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #334155; letter-spacing: 0.03em; }
+    .PASSED, .COMPLETED, .APPROVED { background: #166534; color: #dcfce7; }
     .FAILED { background: #991b1b; color: #fee2e2; }
-    .PENDING, .WAITING_FOR_VOICE { background: #92400e; color: #fef3c7; }
-    pre { background: #0f172a; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 12px; max-height: 320px; }
-    .proj-item { padding: 8px; border-bottom: 1px solid #334155; cursor: pointer; }
-    .proj-item:hover { background: #0f172a; }
+    .PENDING, .WAITING_FOR_VOICE, .NEEDS_REVIEW, .REVIEW_REQUIRED { background: #92400e; color: #fef3c7; }
+    pre { background: var(--surface-alt); padding: 12px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; font-size: 12px; max-height: 320px; }
+    .proj-item { padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 6px; transition: background 0.12s; }
+    .proj-item:hover { background: rgba(56, 189, 248, 0.08); }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 8px 0 14px; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #f59e0b); transition: width 0.3s ease; }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
     input[type=checkbox] { width: auto; margin-right: 8px; }
   </style>
 </head>
 <body>
-  <div style="max-width:1400px;margin:0 auto 16px;display:flex;justify-content:space-between;align-items:center;">
-    <h1>UPSC Studio — Autonomous GS Production System</h1>
+  <div class="topbar">
+    <div>
+      <h1 style="margin:0;font-size:20px;">UPSC Studio — Autonomous Documentary Production Suite</h1>
+      <small style="color:var(--muted);">Local-First Evidence-Backed Documentary &amp; Exam Prep Engine</small>
+    </div>
     <span id="hw-summary" class="badge">Detecting hardware...</span>
   </div>
   <div class="grid">
@@ -98,17 +109,21 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       </div>
       <div class="card">
         <h3>Projects</h3>
+        <input id="project-search" placeholder="Search projects..." oninput="filterProjects()" style="margin-bottom:10px;" />
         <div id="projects-list">Loading...</div>
       </div>
     </div>
     <div>
       <div class="card" id="workspace-card" style="display:none;">
         <h2 id="w-title">Project</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
           <span id="w-status" class="badge"></span>
+          <span id="w-progress-label" class="badge">0% Complete</span>
           <button class="secondary" onclick="backupCurrent()">Create Backup ZIP</button>
           <button onclick="approveCurrent()">Record Final Human Approval</button>
         </div>
+        <div class="progress-track"><div id="w-progress-bar" class="progress-fill"></div></div>
+        <video id="w-video-player" controls style="width:100%;max-height:420px;border-radius:10px;margin-bottom:14px;display:none;background:#000;"></video>
         <div class="card" style="background:#0f172a;">
           <h3>Run Automated Production Pipeline</h3>
           <label>Upload Notes (PDF, DOCX, PPTX, XLSX, TXT, MD)</label>
@@ -576,6 +591,14 @@ async function approveCurrent() {
   await openProject(currentProjectId);
 }
 
+function filterProjects() {
+  const q = (document.getElementById('project-search').value || '').toLowerCase();
+  const items = document.querySelectorAll('#projects-list .proj-item');
+  for (const el of items) {
+    el.style.display = el.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+  }
+}
+
 async function refreshOperations() {
   if (!currentProjectId) return;
   const res = await fetch(`/api/projects/${currentProjectId}/operations`);
@@ -584,6 +607,17 @@ async function refreshOperations() {
   if (!res.ok) {
     el.innerHTML = `<p style="color:#ef4444;">Operations error: ${data.detail || 'Unavailable'}</p>`;
     return;
+  }
+  const pct = Number(data.overall_progress_pct || 0);
+  document.getElementById('w-progress-bar').style.width = `${pct}%`;
+  document.getElementById('w-progress-label').textContent = `${pct}% Complete`;
+  const vp = document.getElementById('w-video-player');
+  if (data.final_video) {
+    vp.src = `/api/projects/${currentProjectId}/video?t=${Date.now()}`;
+    vp.style.display = 'block';
+  } else {
+    vp.removeAttribute('src');
+    vp.style.display = 'none';
   }
   const stagesHtml = (data.stages || []).map(s => {
     const dur = s.duration_sec ? `${s.duration_sec}s` : '-';
@@ -684,6 +718,22 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
     @app.get("/api/hardware")
     def hardware_info() -> dict:
         return detect_hardware(resolved_projects).to_dict()
+
+    @app.get("/api/system/preflight")
+    def system_preflight() -> dict:
+        from upsc_studio.core.paths import PROJECT_ROOT
+        hw = detect_hardware(resolved_projects).to_dict()
+        piper_models = PiperTTSEngine.inventory_piper_models()
+        db_ok = RecoveryCoordinator(conn, resolved_projects).check_database_integrity()
+        packs_dir = PROJECT_ROOT / "data" / "knowledge_packs"
+        packs_count = len(list(packs_dir.glob("*.json"))) if packs_dir.is_dir() else 0
+        return {
+            "status": "READY" if hw.get("ffmpeg_path") and db_ok.get("database_ok") else "DEGRADED",
+            "hardware": hw,
+            "piper_models": piper_models,
+            "database_integrity": db_ok,
+            "knowledge_packs_count": packs_count,
+        }
 
     @app.get("/api/projects")
     def list_projects() -> list[dict]:
