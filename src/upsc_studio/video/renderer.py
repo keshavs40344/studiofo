@@ -94,6 +94,53 @@ class VideoRenderer:
         self.scenes_dir.mkdir(parents=True, exist_ok=True)
         self.final_dir.mkdir(parents=True, exist_ok=True)
 
+    def _find_approved_music_bed(self, project_id: str) -> dict:
+        """Find one optional soundtrack with a matching, export-allowed rights-ledger record."""
+        music_dir = self.project_dir / "audio" / "music"
+        if not music_dir.is_dir():
+            return {"status": "NOT_CONFIGURED", "path": None, "rights_status": None}
+        allowed = {"USER_OWNED", "LICENSED", "PUBLIC_DOMAIN", "ORIGINAL_GENERATED"}
+        supported = {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg"}
+        rows = self.conn.execute(
+            "SELECT file_path, rights_status, licence, attribution, origin_url "
+            "FROM assets WHERE project_id = ? ORDER BY retrieved_at DESC",
+            (project_id,),
+        ).fetchall()
+        ledger: dict[str, dict] = {}
+        for row in rows:
+            try:
+                ledger[str(Path(row["file_path"]).expanduser().resolve())] = dict(row)
+            except (OSError, TypeError):
+                continue
+        for candidate in sorted(music_dir.iterdir()):
+            if not candidate.is_file() or candidate.suffix.lower() not in supported:
+                continue
+            record = ledger.get(str(candidate.resolve()))
+            if not record:
+                continue
+            rights_status = str(record.get("rights_status") or "").upper()
+            licence = str(record.get("licence") or "").strip()
+            if rights_status not in allowed or not licence:
+                continue
+            return {
+                "status": "APPROVED_TRACK_FOUND",
+                "path": candidate,
+                "rights_status": rights_status,
+                "licence": licence,
+                "attribution": str(record.get("attribution") or ""),
+                "origin_url": record.get("origin_url"),
+            }
+        existing_tracks = [
+            item.name for item in music_dir.iterdir()
+            if item.is_file() and item.suffix.lower() in supported
+        ]
+        return {
+            "status": "BLOCKED_UNVERIFIED_RIGHTS" if existing_tracks else "NO_MUSIC_BED",
+            "path": None,
+            "rights_status": None,
+            "unapproved_tracks": existing_tracks,
+        }
+
     def render_project(
         self,
         project_id: str,
@@ -204,6 +251,7 @@ class VideoRenderer:
                 text=True,
             )
 
+        music_bed = self._find_approved_music_bed(project_id)
         mux_cmd = [
             ffmpeg_exe,
             "-y",
@@ -213,23 +261,28 @@ class VideoRenderer:
             str(narration_wav),
             "-i",
             str(ffmeta_path),
-            "-map_metadata",
-            "2",
-            "-map",
-            "0:v:0",
-            "-map",
-            "1:a:0",
-            "-c:v",
-            "copy",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-shortest",
-            "-movflags",
-            "+faststart",
-            str(final_mp4),
         ]
+        if music_bed.get("path"):
+            mux_cmd.extend(["-stream_loop", "-1", "-i", str(music_bed["path"])])
+            mux_cmd.extend([
+                "-filter_complex",
+                "[1:a]aformat=sample_rates=44100:channel_layouts=stereo[voice];"
+                "[3:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.14[bed];"
+                "[bed][voice]sidechaincompress=threshold=0.025:ratio=8:attack=25:release=650[ducked];"
+                "[voice][ducked]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,"
+                "alimiter=limit=0.95[aout]",
+            ])
+        mux_cmd.extend([
+            "-map_metadata", "2",
+            "-map", "0:v:0",
+            "-map", "[aout]" if music_bed.get("path") else "1:a:0",
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-shortest",
+            "-movflags", "+faststart",
+            str(final_mp4),
+        ])
         subprocess.run(mux_cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 
         otio_path = export_otio_timeline(
@@ -253,6 +306,14 @@ class VideoRenderer:
             "cinematic_motion_enabled": True,
             "cinematic_render_version": CINEMATIC_RENDER_VERSION,
             "camera_motion_plan": [entry["camera_motion"] for entry in timeline_entries],
+            "sound_design": {
+                "music_bed_status": music_bed["status"],
+                "music_bed_used": bool(music_bed.get("path")),
+                "music_bed_path": str(music_bed["path"]) if music_bed.get("path") else None,
+                "music_bed_rights_status": music_bed.get("rights_status"),
+                "music_bed_licence": music_bed.get("licence"),
+                "mixing": "VOICE_SIDECHAIN_DUCKING" if music_bed.get("path") else "NARRATION_ONLY",
+            },
             "scenes_rendered": len(rendered_segments),
             "file_size_bytes": final_mp4.stat().st_size if final_mp4.exists() else 0,
             "timeline": timeline_entries,
