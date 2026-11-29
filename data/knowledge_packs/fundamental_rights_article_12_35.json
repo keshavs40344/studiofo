@@ -1,0 +1,75 @@
+{
+  "chapter_title": "Fundamental Rights (Articles 12-35)",
+  "project_name": "Fundamental Rights — Complete Polity GS-II Masterclass",
+  "content_category": "upsc",
+  "exam_cycle": "UPSC CSE 2026",
+  "target_duration_min": 15,
+  "sources": [
+    {
+      "key": "constitution",
+      "title": "The Constitution of India — Part III (Articles 12 to 35)",
+      "publisher": "Legislative Department, Ministry of Law and Justice, Government of India",
+      "source_tier": "PRIMARY_OFFICIAL",
+      "url": "https://legislative.gov.in/constitution-of-india/",
+      "pub_date": "2024-05-01"
+    },
+    {
+      "key": "sc_judgments",
+      "title": "Supreme Court Reports — Landmark Constitutional Bench Judgments",
+      "publisher": "Supreme Court of India",
+      "source_tier": "PRIMARY_OFFICIAL",
+      "url": "https://main.sci.gov.in/",
+      "pub_date": "2024-01-01"
+    }
+  ],
+  "claims": [
+    {
+      "section": "Scope & Definition of State",
+      "source_key": "constitution",
+      "page_or_section": "Article 12 & Article 13",
+      "statement": "Article 12 defines the State to include the Government and Parliament of India, State Governments and Legislatures, and all local or other authorities within India or under the control of the Government of India."
+    },
+    {
+      "section": "Scope & Definition of State",
+      "source_key": "constitution",
+      "page_or_section": "Article 13",
+      "statement": "Article 13 declares that any pre-constitutional or post-constitutional law inconsistent with or in derogation of Fundamental Rights shall be void to the extent of such inconsistency, establishing the basis for judicial review."
+    },
+    {
+      "section": "Right to Equality",
+      "source_key": "constitution",
+      "page_or_section": "Articles 14-18",
+      "statement": "Articles 14 to 18 guarantee equality before law and equal protection of laws, prohibit discrimination on specified grounds, ensure equality of opportunity in public employment, abolish untouchability under Article 17, and abolish titles under Article 18."
+    },
+    {
+      "section": "Right to Freedom & Life",
+      "source_key": "constitution",
+      "page_or_section": "Articles 19-22",
+      "statement": "Article 19 guarantees six fundamental freedoms to citizens subject to reasonable restrictions, while Article 21 protects life and personal liberty for all persons except according to procedure established by law."
+    },
+    {
+      "section": "Judicial Evolution",
+      "source_key": "sc_judgments",
+      "page_or_section": "Maneka Gandhi v. Union of India (1978 AIR 597)",
+      "statement": "In Maneka Gandhi v. Union of India (1978), the Supreme Court held that procedure established by law under Article 21 must be fair, just, and reasonable, linking Articles 14, 19, and 21 into a golden triangle."
+    },
+    {
+      "section": "Judicial Evolution",
+      "source_key": "sc_judgments",
+      "page_or_section": "Justice K.S. Puttaswamy v. Union of India (2017)",
+      "statement": "In Justice K.S. Puttaswamy v. Union of India (2017), a nine-judge bench unanimously affirmed that the Right to Privacy is a fundamental right intrinsic to life and personal liberty under Article 21."
+    },
+    {
+      "section": "Writs & Constitutional Remedies",
+      "source_key": "constitution",
+      "page_or_section": "Article 32 & Article 226",
+      "statement": "Article 32 empowers the Supreme Court to issue five prerogative writs—Habeas Corpus, Mandamus, Prohibition, Certiorari, and Quo-Warranto—for enforcing Fundamental Rights, while Article 226 grants High Courts wider writ jurisdiction for both fundamental and legal rights."
+    },
+    {
+      "section": "Basic Structure Doctrine",
+      "source_key": "sc_judgments",
+      "page_or_section": "Kesavananda Bharati v. State of Kerala (1973)",
+      "statement": "In Kesavananda Bharati (1973), the Supreme Court ruled that while Parliament can amend any part of the Constitution including Fundamental Rights under Article 368, it cannot alter or destroy the Basic Structure of the Constitution."
+    }
+  ]
+}

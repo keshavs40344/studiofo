@@ -278,15 +278,21 @@ class TeachingEngine:
                     ),
                 }
             ]
+        from upsc_studio.teaching.mcq_generator import PracticeMCQGenerator
+        practice_mcqs = PracticeMCQGenerator().generate(chapter_title, verified_claims)
         qbank = {
             "content_category": content_category,
             "chapter_title": chapter_title,
             "note": (
                 "No objective MCQ or official PYQ is fabricated. Verified PYQs must be imported "
-                "from an authenticated question source; generated questions require answer-key review."
+                "from an authenticated question source; generated practice questions require answer-key review."
             ),
-            "prelims_practice_mcqs": [],
-            "mcq_generation_status": "NOT_GENERATED_INSUFFICIENT_AUTHENTICATED_QUESTION_DATA",
+            "prelims_practice_mcqs": practice_mcqs,
+            "mcq_generation_status": (
+                "GENERATED_FROM_VERIFIED_CLAIMS_REVIEW_REQUIRED"
+                if practice_mcqs
+                else "NOT_GENERATED_INSUFFICIENT_AUTHENTICATED_QUESTION_DATA"
+            ),
             "practice_prompts": practice_questions,
             "verified_pyqs": [],
         }

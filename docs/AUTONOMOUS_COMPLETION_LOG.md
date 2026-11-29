@@ -179,6 +179,27 @@ Every implementation unit is tracked with its unique ID, files modified, test ve
   - `pytest tests/test_agent_runtime.py tests/test_manual_pipeline_retry.py tests/test_supervisor_runtime.py tests/test_phase16_acceptance.py tests/test_operations_and_recovery.py` (30 passed)
   - `pytest tests/test_creator_features.py tests/test_teaching_evidence_safety.py tests/test_operations_and_recovery.py` (19 passed)
 - **Actual Test Result:** All 49 executed test runs passed (0 failures).
+- **Commit SHA:** `a56e025`
+- **Outstanding Issues:** None.
+
+---
+
+### Task: `TASK-12-MCQ-AND-DASHBOARD-PACKS`
+- **Description:**
+  - Built `PracticeMCQGenerator` (`teaching/mcq_generator.py`) generating statement-based Prelims practice MCQs strictly from verified claims (`PRACTICE_QUESTION_NOT_UPSC_PYQ`), wired into `TeachingEngine.generate_teaching_package`.
+  - Added 2 new verified UPSC knowledge packs (`data/knowledge_packs/fundamental_rights_article_12_35.json` and `indian_monsoon_system.json`).
+  - Wired Verified Knowledge Pack selector, Study Pack browser, and safe file-serving route (`GET /api/projects/{id}/study-pack/{filename}`) into `web/app.py`.
+- **Files Changed:**
+  - `src/upsc_studio/teaching/mcq_generator.py`
+  - `src/upsc_studio/teaching/engine.py`
+  - `src/upsc_studio/web/app.py`
+  - `data/knowledge_packs/fundamental_rights_article_12_35.json`
+  - `data/knowledge_packs/indian_monsoon_system.json`
+  - `tests/test_mcq_and_dashboard_packs.py`
+  - `docs/AUTONOMOUS_COMPLETION_LOG.md`
+- **Implementation Status:** `COMPLETE`
+- **Tests Executed:** `pytest tests/test_mcq_and_dashboard_packs.py tests/test_creator_features.py tests/test_teaching_evidence_safety.py`
+- **Actual Test Result:** 10 passed in 14.57s
 - **Commit SHA:** Pending commit on `phase17/recovery-runtime-integration`
 - **Outstanding Issues:** None.
 
@@ -186,4 +207,4 @@ Every implementation unit is tracked with its unique ID, files modified, test ve
 
 ## Active Backlog & Next Implementation Units
 
-All planned tasks (`MISSION-01` through `TASK-11`) are complete.
+All planned tasks (`MISSION-01` through `TASK-12`) are complete.

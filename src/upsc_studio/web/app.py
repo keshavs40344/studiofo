@@ -208,6 +208,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <button class="secondary" onclick="prepareRetry()">Prepare Failed-Stage Retry</button>
           <p>After preparation, click Run Production again. Saved notes and voice recordings are reused when no new files are supplied.</p>
         </div>
+        <div class="card" style="background:#0f172a;" id="knowledge-pack-card">
+          <h3>Verified Knowledge Packs &amp; Study Pack</h3>
+          <label>Select Verified Knowledge Pack</label>
+          <select id="kp-select"><option value="">Loading packs...</option></select>
+          <button class="secondary" onclick="loadSelectedKnowledgePack()">Load Verified Knowledge Pack</button>
+          <h4>Generated Study Pack &amp; Interactive Revision</h4>
+          <div id="study-pack-links"><p>Run pipeline to generate study pack.</p></div>
+        </div>
         <div class="card" style="background:#0f172a;" id="operations-card">
           <h3>Production Control Centre & Operations</h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
@@ -357,6 +365,7 @@ async function openProject(id) {
   document.getElementById('w-output').textContent = JSON.stringify(data, null, 2);
   await loadResearch();
   await refreshOperations();
+  await refreshStudyPack();
 }
 
 async function refreshYouTubeStatus() {
@@ -615,8 +624,45 @@ async function verifyDatabaseIntegrity() {
   await refreshOperations();
 }
 
+async function loadKnowledgePacks() {
+  const res = await fetch('/api/knowledge-packs');
+  const packs = await res.json();
+  const sel = document.getElementById('kp-select');
+  sel.replaceChildren();
+  for (const p of packs) {
+    const opt = document.createElement('option');
+    opt.value = p.pack_id;
+    opt.textContent = `${p.chapter_title} (${p.claims_count} verified claims)`;
+    sel.appendChild(opt);
+  }
+}
+
+async function loadSelectedKnowledgePack() {
+  if (!currentProjectId) return;
+  const packId = document.getElementById('kp-select').value;
+  if (!packId) return;
+  const res = await fetch(`/api/projects/${currentProjectId}/load-knowledge-pack?pack_id=${encodeURIComponent(packId)}`, { method: 'POST' });
+  const data = await res.json();
+  if (!res.ok) { alert('Failed to load pack: ' + (data.detail || 'Error')); return; }
+  alert(`Loaded ${data.claims_added} verified claims from ${data.sources_added} sources.`);
+  await loadResearch();
+}
+
+async function refreshStudyPack() {
+  if (!currentProjectId) return;
+  const res = await fetch(`/api/projects/${currentProjectId}/study-pack`);
+  const data = await res.json();
+  const container = document.getElementById('study-pack-links');
+  const files = Object.keys(data.files || {});
+  if (!files.length) { container.innerHTML = '<p>No study pack files yet.</p>'; return; }
+  container.innerHTML = files.map(f =>
+    `<div class="proj-item"><a href="/api/projects/${currentProjectId}/study-pack/${encodeURIComponent(f)}" target="_blank">${f}</a></div>`
+  ).join('');
+}
+
 loadHardware();
 loadProjects();
+loadKnowledgePacks();
 </script>
 </body>
 </html>"""
@@ -1565,5 +1611,20 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
                 if f.is_file():
                     files[f.name] = str(f)
         return {"project_id": project_id, "teaching_dir": str(t_dir), "files": files}
+
+    @app.get("/api/projects/{project_id}/study-pack/{filename}")
+    def download_study_pack_file(project_id: str, filename: str) -> FileResponse:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", filename) or ".." in filename:
+            raise HTTPException(status_code=400, detail="Invalid filename.")
+        try:
+            proj = mgr.get_project(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        target = (Path(proj.root_dir) / "teaching" / filename).resolve()
+        teaching_root = (Path(proj.root_dir) / "teaching").resolve()
+        if target.parent != teaching_root or not target.is_file():
+            raise HTTPException(status_code=404, detail="Study pack file not found.")
+        media = "text/html" if target.suffix == ".html" else ("application/json" if target.suffix == ".json" else "text/plain")
+        return FileResponse(target, media_type=media)
 
     return app
