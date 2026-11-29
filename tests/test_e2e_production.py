@@ -91,7 +91,9 @@ def test_end_to_end_waiting_for_voice_then_full_mp4_render(tmp_path: Path) -> No
     _write_test_wav(wav_path, duration_sec=4.0)
 
     res_full = pipeline.run_pipeline(proj.id, voice_path=wav_path)
-    assert res_full["status"] == "APPROVED"
+    # The legacy hard-coded storyboard cannot satisfy every specialist visual request.
+    # A technically rendered MP4 remains in NEEDS_REVIEW until those visual gaps are fixed.
+    assert res_full["status"] == "NEEDS_REVIEW"
     final_mp4 = Path(res_full["render_manifest"]["final_video"])
     assert final_mp4.exists()
     assert final_mp4.stat().st_size > 10000
@@ -99,7 +101,7 @@ def test_end_to_end_waiting_for_voice_then_full_mp4_render(tmp_path: Path) -> No
     assert res_full["qa"]["academic"]["status"] == "PASSED"
     assert res_full["qa"]["rights"]["status"] == "PASSED"
     assert res_full["qa"]["media"]["status"] == "PASSED"
-    assert res_full["ten_gates"]["failed_gates"] == []
+    assert "F_VISUAL_RELEVANCE" in res_full["ten_gates"]["failed_gates"]
     assert (proj_dir / "publishing" / "thumbnail.png").exists()
     assert (proj_dir / "publishing" / "publishing_package.json").exists()
     assert (proj_dir / "teaching" / "definitions_and_mindmap.md").exists()
