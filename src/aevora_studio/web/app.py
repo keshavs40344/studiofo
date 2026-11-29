@@ -1,4 +1,4 @@
-"""FastAPI local desktop web application for Aevora Studio."""
+"""FastAPI local desktop web application for Vactior Studio."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Aevora Studio — Autonomous Documentary Production Suite</title>
+  <title>Vactior Studio — Universal Video Creation & Editing</title>
   <style>
     :root { --bg: #0b1120; --surface: #131c31; --surface-alt: #0f172a; --border: rgba(148, 163, 184, 0.18); --accent: #f59e0b; --accent-2: #38bdf8; --text: #f8fafc; --muted: #94a3b8; }
     body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%); color: var(--text); margin: 0; padding: 24px; min-height: 100vh; }
@@ -81,49 +81,77 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 <body>
   <div class="topbar">
     <div>
-      <h1 style="margin:0;font-size:20px;">Aevora Studio — Autonomous Documentary Production Suite</h1>
-      <small style="color:var(--muted);">Local-First Evidence-Backed Documentary &amp; Exam Prep Engine</small>
+      <h1 style="margin:0;font-size:20px;">Vactior Studio — Autonomous Documentary Production Suite</h1>
+      <small style="color:var(--muted);">Local-first creative production, editing, research and publishing</small>
     </div>
     <span id="hw-summary" class="badge">Detecting hardware...</span>
   </div>
   <div class="grid">
     <div>
       <div class="card">
-        <h3>New Content Project</h3>
+        <h3>New Creative Project</h3>
         <label>Project Name</label>
-        <input id="p-name" placeholder="e.g. Anti-Defection Law GS2" />
+        <input id="p-name" placeholder="e.g. Brand film, history documentary or travel video" />
         <label>Chapter / Topic Title</label>
-        <input id="p-topic" placeholder="e.g. Anti-Defection Law and Tenth Schedule" />
+        <input id="p-topic" placeholder="e.g. Product launch, World War history or space science" />
         <label>Project Type &amp; Format Preset</label>
         <select id="p-type">
-          <option value="documentary">Cinematic Documentary (16:9)</option>
-          <option value="science_explainer">Science &amp; Tech Explainer (16:9)</option>
-          <option value="business_ad">Business / Product Ad (16:9)</option>
-          <option value="marketing">Marketing Video (1:1 / 16:9)</option>
-          <option value="short_vertical">YouTube Shorts / Reels (9:16)</option>
-          <option value="interview_podcast">Interview / Podcast (16:9)</option>
-          <option value="music_video">Music Video (16:9)</option>
-          <option value="travel_film">Travel Film (16:9)</option>
-          <option value="training_tutorial">Training &amp; Tutorial (16:9)</option>
-          <option value="upsc_exam_prep">UPSC Exam Prep Profile</option>
-          <option value="custom">Custom Creative Project</option>
+          <option value="documentary">Cinematic documentary</option>
+          <option value="historical_reconstruction">Historical reconstruction</option>
+          <option value="science_explainer">Science &amp; technology explainer</option>
+          <option value="news_current_affairs">News and current affairs</option>
+          <option value="business_ad">Business / product advertisement</option>
+          <option value="marketing">Marketing and social campaign</option>
+          <option value="short_vertical">Short-form vertical video</option>
+          <option value="interview_podcast">Interview / podcast</option>
+          <option value="music_video">Music video</option>
+          <option value="travel_film">Travel film</option>
+          <option value="training_tutorial">Training / tutorial</option>
+          <option value="upsc_exam_prep">Exam preparation (optional profile)</option>
+          <option value="custom">Custom creative project</option>
         </select>
         <label>Aspect Ratio &amp; Resolution</label>
         <select id="p-aspect">
           <option value="16:9">16:9 Landscape (1920x1080)</option>
           <option value="9:16">9:16 Vertical (1080x1920)</option>
           <option value="1:1">1:1 Square (1080x1080)</option>
-          <option value="custom">Custom Aspect Ratio</option>
+          <option value="custom">Custom aspect ratio</option>
         </select>
-        <label>Content Category (Legacy / Domain)</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label>Custom width</label><input id="p-width" type="number" min="320" max="3840" step="2" value="1920" /></div>
+          <div><label>Custom height</label><input id="p-height" type="number" min="240" max="3840" step="2" value="1080" /></div>
+        </div>
+        <label>Frame rate</label>
+        <select id="p-fps"><option value="24">24 FPS</option><option value="25">25 FPS</option><option value="30" selected>30 FPS</option><option value="50">50 FPS</option><option value="60">60 FPS</option></select>
+        <label>Target platform</label>
+        <select id="p-platform">
+          <option value="youtube">YouTube</option><option value="youtube_shorts">YouTube Shorts</option>
+          <option value="instagram_reels">Instagram Reels</option><option value="tiktok">TikTok</option>
+          <option value="facebook">Facebook</option><option value="other">Other / custom</option>
+        </select>
+        <label>Visual treatment</label>
+        <select id="p-style">
+          <option value="cinematic_documentary">Cinematic</option><option value="documentary">Documentary</option>
+          <option value="commercial">Commercial / product</option><option value="minimal_explainer">Minimal explainer</option>
+          <option value="vintage">Vintage</option><option value="corporate_clean">Corporate clean</option>
+        </select>
+        <label>Narration / audio format</label>
+        <select id="p-narration">
+          <option value="own_voice">Creator voice</option><option value="ai_tts">AI voice (optional)</option>
+          <option value="voiceover_plus_music">Voice-over + music</option><option value="silent_captions">No narration / captions</option>
+        </select>
+        <label>Audience</label><input id="p-audience" value="general" maxlength="64" />
+        <label>Primary language code</label><input id="p-language" value="en" maxlength="32" />
+        <label>Content profile</label>
         <select id="p-category">
-          <option value="upsc">UPSC syllabus</option>
-          <option value="general_knowledge">General Knowledge</option>
-          <option value="current_affairs">Current Affairs</option>
-          <option value="deep_dive">Deep Dive</option>
+          <option value="general" selected>General creative content</option>
+          <option value="general_knowledge">Knowledge / explainer</option>
+          <option value="current_affairs">News / current affairs</option>
+          <option value="deep_dive">Research deep dive</option>
+          <option value="upsc">Exam preparation (optional profile)</option>
         </select>
-        <label>Exam Cycle (UPSC category only)</label>
-        <input id="p-cycle" value="UPSC CSE 2026" />
+        <label>Optional exam / series label</label>
+        <input id="p-cycle" placeholder="Optional — leave blank for general projects" />
         <label>Research Cutoff Date</label>
         <input id="p-cutoff" type="date" />
         <button onclick="createProject()">Create Project</button>
@@ -145,6 +173,16 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
         <div class="progress-track"><div id="w-progress-bar" class="progress-fill"></div></div>
         <video id="w-video-player" controls style="width:100%;max-height:420px;border-radius:10px;margin-bottom:14px;display:none;background:#000;"></video>
+        <div class="card" id="editor-workspace">
+          <h3>Manual video editing</h3>
+          <p id="editor-status">Checking external editor availability...</p>
+          <button class="secondary" onclick="downloadFreeCutBundle()">Download editable FreeCut project (.freecut.zip)</button>
+          <a href="https://freecut.net" target="_blank" rel="noopener noreferrer">Open FreeCut editor</a>
+          <label>Import edited MP4 (maximum 2 GB)</label>
+          <input type="file" id="edited-video-file" accept=".mp4,video/mp4" />
+          <button onclick="importEditedVideo()">Import edited MP4 for QA</button>
+          <pre id="editor-output">Editing export and import receipts appear here.</pre>
+        </div>
         <div class="card" style="background:#0f172a;">
           <h3>Run Automated Production Pipeline</h3>
           <label>Upload Notes (PDF, DOCX, PPTX, XLSX, TXT, MD)</label>
@@ -153,6 +191,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <textarea id="typed-notes" rows="4" placeholder="Optional chapter notes..."></textarea>
           <label>Upload Your Own Voice Recording (WAV/MP3 — optional; if omitted, pauses at WAITING_FOR_VOICE)</label>
           <input type="file" id="voice-file" accept=".wav,.mp3,.m4a" />
+          <label>Optional source video / audio / image assets</label>
+          <input type="file" id="source-media-files" multiple accept="video/*,audio/*,image/*" />
           <button onclick="runPipeline()">Run Production Pipeline</button>
         </div>
         <div class="card" style="background:#0f172a;">
@@ -283,6 +323,45 @@ async function loadHardware() {
     `${hw.cpu_model} | ${hw.total_ram_gb} GB RAM | Free: ${hw.free_disk_gb} GB | FFmpeg: ${hw.ffmpeg_path ? 'OK' : 'MISSING'}`;
 }
 
+async function loadEditorStatus() {
+  const el = document.getElementById('editor-status');
+  if (!el) return;
+  try {
+    const res = await fetch('/api/editor/status');
+    const data = await res.json();
+    const status = data.status || {};
+    el.textContent = status.source_present
+      ? 'FreeCut source, dependencies and runtime can be checked locally.'
+      : 'FreeCut is an external editor. This installation does not contain the full FreeCut source; download the project bundle and open FreeCut separately.';
+  } catch (error) {
+    el.textContent = 'Editor status unavailable. Vactior rendering remains available.';
+  }
+}
+
+function downloadFreeCutBundle() {
+  if (!currentProjectId) return;
+  window.location.href = `/api/projects/${currentProjectId}/editor/bundle`;
+}
+
+async function importEditedVideo() {
+  if (!currentProjectId) return;
+  const file = document.getElementById('edited-video-file').files[0];
+  if (!file) { alert('Select an edited MP4 first.'); return; }
+  if (!file.name.toLowerCase().endsWith('.mp4') || file.size > 2 * 1024 * 1024 * 1024) {
+    alert('Select an MP4 file no larger than 2 GB.'); return;
+  }
+  const form = new FormData();
+  form.append('edited_video', file);
+  const out = document.getElementById('editor-output');
+  out.textContent = 'Uploading and validating edited MP4...';
+  const res = await fetch(`/api/projects/${currentProjectId}/editor/import`, {method:'POST', body:form});
+  const data = await res.json();
+  out.textContent = JSON.stringify(data, null, 2);
+  if (!res.ok) { alert('Edited video was not imported: ' + (data.detail || 'Validation failed')); return; }
+  await loadProjects();
+  await openProject(currentProjectId);
+}
+
 async function loadProjects() {
   const res = await fetch('/api/projects');
   const list = await res.json();
@@ -296,26 +375,43 @@ async function loadProjects() {
     const name = document.createElement('strong');
     name.textContent = p.name;
     const details = document.createElement('small');
-    details.textContent = `${p.content_category} · ${p.chapter_title} — ${p.status}`;
+    details.textContent = `${p.project_type || 'documentary'} · ${p.aspect_ratio || '16:9'} · ${p.resolution || '1920x1080'} · ${p.target_platform || 'youtube'} — ${p.status}`;
     item.append(name, document.createElement('br'), details);
     el.appendChild(item);
   }
 }
 
 async function createProject() {
-  const aspectEl = document.getElementById('p-aspect');
-  const aspect = aspectEl ? aspectEl.value : '16:9';
-  const resMap = {'16:9': '1920x1080', '9:16': '1080x1920', '1:1': '1080x1080', 'custom': '1920x1080'};
-  const pTypeEl = document.getElementById('p-type');
+  const aspect = document.getElementById('p-aspect').value;
+  const resMap = {
+    '16:9': [1920,1080], '9:16': [1080,1920], '1:1': [1080,1080]
+  };
+  const dimensions = resMap[aspect] || [
+    Number.parseInt(document.getElementById('p-width').value, 10),
+    Number.parseInt(document.getElementById('p-height').value, 10)
+  ];
+  const width = dimensions[0], height = dimensions[1];
+  if (!Number.isInteger(width) || !Number.isInteger(height)) {
+    alert('Enter valid output dimensions.'); return;
+  }
   const payload = {
     name: document.getElementById('p-name').value,
     chapter_title: document.getElementById('p-topic').value,
-    project_type: pTypeEl ? pTypeEl.value : 'documentary',
+    project_type: document.getElementById('p-type').value,
     aspect_ratio: aspect,
-    resolution: resMap[aspect] || '1920x1080',
+    resolution: width + 'x' + height,
+    frame_rate: Number.parseInt(document.getElementById('p-fps').value, 10),
+    video_format: 'mp4',
+    target_platform: document.getElementById('p-platform').value,
+    visual_style: document.getElementById('p-style').value,
+    narration_type: document.getElementById('p-narration').value,
+    audience: document.getElementById('p-audience').value,
+    language: document.getElementById('p-language').value,
+    editing_preset: 'balanced_cpu',
+    export_profile: document.getElementById('p-platform').value + '_' + width + 'x' + height,
     content_category: document.getElementById('p-category').value,
     exam_cycle: document.getElementById('p-cycle').value,
-    cutoff_date: document.getElementById('p-cutoff').value
+    cutoff_date: document.getElementById('p-cutoff').value || new Date().toISOString().slice(0, 10)
   };
   const res = await fetch('/api/projects', {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
@@ -574,6 +670,9 @@ async function runPipeline() {
   if (nf) fd.append('notes_file', nf);
   const vf = document.getElementById('voice-file').files[0];
   if (vf) fd.append('voice_file', vf);
+  for (const asset of document.getElementById('source-media-files').files) {
+    fd.append('media_files', asset);
+  }
 
   document.getElementById('w-output').textContent = 'Running pipeline... please wait.';
   const res = await fetch(`/api/projects/${currentProjectId}/run`, { method: 'POST', body: fd });
@@ -725,6 +824,7 @@ async function refreshStudyPack() {
 loadHardware();
 loadProjects();
 loadKnowledgePacks();
+loadEditorStatus();
 </script>
 </body>
 </html>"""
@@ -737,7 +837,7 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
     conn = init_db(resolved_db)
     mgr = ProjectManager(conn, resolved_projects)
 
-    app = FastAPI(title="Aevora Studio", version="0.1.0")
+    app = FastAPI(title="Vactior Studio", version="0.2.0")
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
@@ -1734,10 +1834,36 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         try:
             return EditorHandoffEngine(conn, Path(proj.root_dir)).export_to_editor(
-                project_id, resolution=getattr(proj, "resolution", "1920x1080")
+                project_id,
+                fps=getattr(proj, "frame_rate", 30),
+                resolution=getattr(proj, "resolution", "1920x1080"),
             )
         except FileNotFoundError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.get("/api/projects/{project_id}/editor/bundle")
+    def download_freecut_bundle(project_id: str) -> FileResponse:
+        from aevora_studio.editor import EditorHandoffEngine
+        try:
+            proj = mgr.get_project(project_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        try:
+            report = EditorHandoffEngine(conn, Path(proj.root_dir)).export_to_editor(
+                project_id,
+                fps=getattr(proj, "frame_rate", 30),
+                resolution=getattr(proj, "resolution", "1920x1080"),
+            )
+            bundle_path = Path(report["freecut_bundle_path"])
+            return FileResponse(
+                bundle_path,
+                media_type="application/zip",
+                filename=f"{proj.slug}.freecut.zip",
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/projects/{project_id}/editor/import")
     async def import_project_from_editor(
@@ -1753,11 +1879,32 @@ def create_app(db_path: Path | None = None, projects_root: Path | None = None) -
         tmp_dir = project_dir / "editor_handoff" / "imports"
         tmp_dir.mkdir(parents=True, exist_ok=True)
         suffix = Path(edited_video.filename or "edited.mp4").suffix.lower() or ".mp4"
-        dest = tmp_dir / f"editor_upload_{uuid.uuid4().hex[:8]}{suffix}"
-        dest.write_bytes(await edited_video.read())
+        if suffix != ".mp4":
+            raise HTTPException(status_code=415, detail="Only MP4 editor exports are accepted.")
+        dest = tmp_dir / f"editor_upload_{uuid.uuid4().hex[:8]}.mp4"
+        written = 0
+        max_upload_bytes = 2 * 1024 * 1024 * 1024
         try:
+            with dest.open("wb") as output:
+                while True:
+                    chunk = await edited_video.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    written += len(chunk)
+                    if written > max_upload_bytes:
+                        raise HTTPException(status_code=413, detail="Edited MP4 exceeds the 2 GB import limit.")
+                    output.write(chunk)
+            if written == 0:
+                raise HTTPException(status_code=400, detail="Edited MP4 is empty.")
             return EditorHandoffEngine(conn, project_dir).import_from_editor(project_id, dest)
-        except (ValueError, FileNotFoundError) as exc:
+        except HTTPException:
+            dest.unlink(missing_ok=True)
+            raise
+        except (ValueError, FileNotFoundError, RuntimeError) as exc:
+            dest.unlink(missing_ok=True)
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception:
+            dest.unlink(missing_ok=True)
+            raise
 
     return app

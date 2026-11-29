@@ -1,4 +1,4 @@
-"""Phase 8 Acceptance Tests for Aevora Studio Universal Creation, Migration, and FreeCut Handoff."""
+"""Phase 8 Acceptance Tests for Vactior Studio Universal Creation, Migration, and FreeCut Handoff."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def test_branding_and_compatibility_shim(tmp_path: Path) -> None:
     client = TestClient(app)
     res = client.get("/")
     assert res.status_code == 200
-    assert "Aevora Studio" in res.text
+    assert "Vactior Studio" in res.text
 
 
 def test_legacy_v2_database_migrates_to_v3_universal_schema(tmp_path: Path) -> None:
@@ -155,7 +155,7 @@ def test_freecut_bridge_and_editor_handoff_roundtrip(tmp_path: Path) -> None:
     status = bridge.inspect_status()
     assert status["editor_name"] == "FreeCut"
     assert status["mit_license_preserved"] is True
-    assert status["source_present"] is True
+    assert status["source_present"] is False
     assert status["server_fallback_available"] is True
 
     app = aevora_web.create_app(db_path=tmp_path / "ed.db", projects_root=tmp_path / "projects")
@@ -200,16 +200,42 @@ def test_freecut_bridge_and_editor_handoff_roundtrip(tmp_path: Path) -> None:
     assert Path(exp_data["freecut_project_json"]).is_file()
     assert Path(exp_data["otio_path"]).is_file()
     assert Path(exp_data["compatibility_report_json"]).is_file()
-    assert exp_data["warnings_count"] >= 1  # Explicitly warns about source_citations sidecar
+    assert Path(exp_data["freecut_bundle_path"]).is_file()
+    assert Path(exp_data["freecut_bundle_path"]).suffix == ".zip"
+    with zipfile.ZipFile(exp_data["freecut_bundle_path"]) as bundle_zip:
+        manifest = json.loads(bundle_zip.read("manifest.json"))
+        bundle_project = json.loads(bundle_zip.read("project.json"))
+        assert manifest["version"] == "1.0"
+        assert manifest["media"]
+        checksum_manifest = dict(manifest)
+        actual_checksum = checksum_manifest.pop("checksum")
+        checksum_manifest["checksum"] = ""
+        import hashlib
+        assert hashlib.sha256(json.dumps(
+            checksum_manifest, ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")).hexdigest() == actual_checksum
+        assert bundle_project["timeline"]["tracks"]
+        assert bundle_project["timeline"]["items"]
+    assert exp_data["warnings_count"] >= 1  # Source citations remain in the Vactior sidecar.
 
     # Test importing an edited MP4 back into the project
+    ffmpeg = find_ffmpeg()
+    assert ffmpeg is not None
+    edited_mp4 = tmp_path / "final_edit.mp4"
+    subprocess.run(
+        [ffmpeg, "-y", "-f", "lavfi", "-i", "color=c=blue:s=320x240:d=1",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart",
+         str(edited_mp4)],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+    )
     imp = client.post(
         f"/api/projects/{pid}/editor/import",
-        files={"edited_video": ("final_edit.mp4", b"FAKE_MP4_BYTES_FOR_HANDOFF", "video/mp4")},
+        files={"edited_video": ("final_edit.mp4", edited_mp4.read_bytes(), "video/mp4")},
     )
     assert imp.status_code == 200
     assert imp.json()["status"] == "IMPORTED_FROM_EDITOR"
     assert (pdir / "render" / "final" / "final_video.mp4").is_file()
+    assert mgr.get_project(pid).status.value == "NEEDS_REVIEW"
 
 
 def test_proxy_media_generator_creates_cpu_safe_proxy(tmp_path: Path) -> None:
