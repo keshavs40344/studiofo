@@ -187,14 +187,34 @@ class GraphicsGenerator:
             )
             draw.text((bx + 24, y + 84), f"STAGE {idx + 1}", fill=self.ACCENT_GOLD, font=font)
             ly = y + 146
-            wrapped_step = textwrap.wrap(step, width=24) or [step]
-            if len(wrapped_step) > 6:
+            text_max_width = step_w - 64
+            wrapped_step: list[str] = []
+            current_line = ""
+            for word in str(step).split():
+                candidate = f"{current_line} {word}".strip()
+                if current_line and draw.textlength(candidate, font=font) > text_max_width:
+                    wrapped_step.append(current_line)
+                    current_line = word
+                else:
+                    current_line = candidate
+                if draw.textlength(current_line, font=font) > text_max_width:
+                    raise ValueError(
+                        f"Flowchart node {idx + 1} contains a word wider than its text area; "
+                        "use a readable abbreviation with the full term retained in narration."
+                    )
+            if current_line:
+                wrapped_step.append(current_line)
+            # The node has a measured 240px body area below its heading.
+            line_height = max(38, font.getbbox("Ag")[3] - font.getbbox("Ag")[1] + 10)
+            max_lines = max(1, (box_h - 112) // line_height)
+            if len(wrapped_step) > max_lines:
                 raise ValueError(
-                    f"Flowchart node {idx + 1} exceeds its six-line text area; split the node into another scene."
+                    f"Flowchart node {idx + 1} needs {len(wrapped_step)} lines but its measured layout "
+                    f"supports {max_lines}; split the explanation into a separate scene."
                 )
             for line in wrapped_step:
                 draw.text((bx + 24, ly), line, fill=self.TEXT_PRIMARY, font=font)
-                ly += 44
+                ly += line_height
             if idx < len(items) - 1:
                 ax1 = bx + step_w + 6
                 ax2 = bx + step_w + 34
